@@ -107,17 +107,42 @@ def log_admin(request, entity_type, entity_id, action, before=None, after=None):
 
 
 class IsDashboardAdmin(BasePermission):
-    """Staff with an admin_role (or superuser) may use the dashboard APIs."""
+    """Dashboard access with server-side role limits.
+
+    - super_admin: everything
+    - editor: content CRUD + reports; no staff/user management
+    - reviewer: read-only dashboard + report status updates
+    """
 
     message = "Admin sign-in required."
 
     def has_permission(self, request, view):
         user = request.user
         if not user or not user.is_authenticated or not user.is_active:
+            self.message = "Admin sign-in required."
             return False
-        if not getattr(user, "admin_role", ""):
+        role = getattr(user, "admin_role", "")
+        if not role:
+            self.message = "Admin role required."
             return False
-        return True
+        if role == "super_admin":
+            return True
+        path = request.path or ""
+        method = (request.method or "GET").upper()
+        if role == "editor":
+            if path.startswith("/api/v1/users"):
+                self.message = "Only super admins can manage users."
+                return False
+            return True
+        if role == "reviewer":
+            if method in ("GET", "HEAD", "OPTIONS"):
+                return True
+            if path.startswith("/api/v1/ops/reports/") and path.endswith("/status/") and method == "POST":
+                return True
+            self.message = "Reviewer role is read-only except report status."
+            return False
+        self.message = "Unknown admin role."
+        return False
 
 
 def parse_date(value):

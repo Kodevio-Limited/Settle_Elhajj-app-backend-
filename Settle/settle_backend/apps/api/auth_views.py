@@ -119,10 +119,11 @@ def admin_login(request):
     username = (request.data.get("username") or email or "").strip()
     password = request.data.get("password") or ""
     user = authenticate(request, username=username, password=password)
-    if user is None and username != email and email:
-        user = User.objects.filter(email__iexact=email).first()
-        if user and not user.check_password(password):
-            user = None
+    if user is None and email:
+        candidate = (User.objects.filter(email__iexact=email).first()
+                     or User.objects.filter(username__iexact=username).first())
+        if candidate and candidate.check_password(password):
+            user = candidate
     if user is None or not (user.is_active and (user.admin_role or user.is_superuser or user.is_staff)):
         return Response({"detail": "Invalid email or password."}, status=status.HTTP_401_UNAUTHORIZED)
     token, _ = Token.objects.get_or_create(user=user)

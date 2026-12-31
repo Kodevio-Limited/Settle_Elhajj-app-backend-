@@ -116,7 +116,7 @@ def explore(request):
               .select_related("city", "place", "source").order_by("starts_at", "title")]
     passes = [pass_dict(p) for p in FreePass.objects.filter(status=PUBLISHED)
               .select_related("city", "source").order_by("title")]
-    offers = [offer_dict(o) for o in Offer.objects.filter(status=PUBLISHED)
+    offers = [offer_dict(o) for o in Offer.objects.filter(status=PUBLISHED, partner__active=True)
               .select_related("partner", "city").order_by("title")]
     return Response({"places": places, "events": events, "passes": passes, "offers": offers})
 
@@ -161,7 +161,7 @@ def explore_passes(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def explore_offers(request):
-    qs = Offer.objects.filter(status=PUBLISHED).select_related("partner", "city").order_by("title")
+    qs = Offer.objects.filter(status=PUBLISHED, partner__active=True).select_related("partner", "city").order_by("title")
     return Response([offer_dict(o) for o in qs])
 
 
@@ -312,7 +312,7 @@ def search(request):
     pathway_hits = list(Pathway.objects.filter(status=PUBLISHED).filter(
         Q(profession__title__icontains=q) | Q(regulator__name__icontains=q) | Q(profession__noc_code__icontains=q)
     ).select_related("profession", "regulator")[:20])
-    offer_hits = list(Offer.objects.filter(status=PUBLISHED).filter(
+    offer_hits = list(Offer.objects.filter(status=PUBLISHED, partner__active=True).filter(
         Q(title__icontains=q) | Q(category__icontains=q))[:15])
 
     results = []

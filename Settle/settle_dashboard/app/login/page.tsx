@@ -79,9 +79,7 @@ export default function LoginPage() {
         </form>
 
         <p className="text-[11px] leading-relaxed text-[#8A8F98] text-center">
-          Default seeded account: <span className="font-mono">admin@settle.ca</span> /{' '}
-          <span className="font-mono">SettleAdmin2026!</span>
-          <br />Change these with DJANGO_SUPERUSER_EMAIL / DJANGO_SUPERUSER_PASSWORD before going live.
+          Use the admin account configured by your deployment administrator.
         </p>
       </div>
     </div>

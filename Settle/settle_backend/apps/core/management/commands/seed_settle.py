@@ -257,7 +257,13 @@ class Command(BaseCommand):
         if User.objects.filter(admin_role="super_admin").exists():
             return
         email = os.environ.get("DJANGO_SUPERUSER_EMAIL", "admin@settle.ca").strip()
-        password = os.environ.get("DJANGO_SUPERUSER_PASSWORD", "SettleAdmin2026!")
+        password = os.environ.get("DJANGO_SUPERUSER_PASSWORD", "")
+        if not password:
+            self.stdout.write(self.style.WARNING(
+                "DJANGO_SUPERUSER_PASSWORD is not set; skipping admin bootstrap. "
+                "Set it in the environment or run: python manage.py ensure_admin --reset"
+            ))
+            return
         user = User.objects.filter(email__iexact=email).first()
         if user is None:
             username = email if not User.objects.filter(username=email).exists() else f"{email}_admin"

@@ -1,5 +1,8 @@
 """Settle Backend API Views - Public Mobile API & Admin Dashboard API."""
 from math import asin, cos, radians, sin, sqrt
+from uuid import uuid4
+from django.utils.dateparse import parse_datetime
+from django.utils.text import slugify
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Count, Q
@@ -20,7 +23,7 @@ from apps.pathways.models import Pathway, Profession, Regulator
 from apps.places.models import Event, FreePass, Place, PlaceCategory
 from apps.planner.models import ChecklistTick, MemberTask, Reminder, SavedItem
 from apps.planner.rules import tasks_for_province
-from .helpers import IsDashboardAdmin, blocks_for, log_admin, source_dict
+from .helpers import IsDashboardAdmin, blocks_for, log_admin, parse_date, source_dict
 
 User = get_user_model()
 PUBLISHED = ContentStatus.PUBLISHED
@@ -327,6 +330,8 @@ def tasks_api(request):
         prov = data.get("province") or data.get("province_code")
         if prov in ["All", "all", None]:
             prov = ""
+        if not stage:
+            return Response({"detail": "Valid stage_key is required."}, status=status.HTTP_400_BAD_REQUEST)
         task = Task.objects.create(
             key=data.get("key"),
             title=data.get("title", ""),
@@ -334,6 +339,8 @@ def tasks_api(request):
             stage=stage,
             province=prov,
             location_mode=data.get("location_mode", "none"),
+            applies_to=data.get("applies_to", ""),
+            rule=data.get("rule") if isinstance(data.get("rule"), dict) else {},
             status=data.get("status", ContentStatus.DRAFT),
             sort_order=data.get("sort_order", 0),
             why_reasons=data.get("why", []),
@@ -379,22 +386,34 @@ def task_admin_detail(request, task_id):
             "location_mode": task.location_mode,
             "place_category_id": task.place_category_id,
             "why": task.why_reasons,
+            "applies_to": task.applies_to,
+            "rule": task.rule,
             "sort_order": task.sort_order,
-            "source": {
-                "id": str(task.source.id),
-                "title": task.source.title,
-                "publisher": task.source.publisher,
-                "url": task.source.url,
-            } if task.source else None,
+            "source": source_dict(task.source),
             "blocks": blocks,
             "checklist": checklist,
         })
 
     elif request.method == "PATCH":
         data = request.data
-        for field in ["title", "summary", "status", "location_mode", "sort_order", "why_reasons"]:
+        for field in ["title", "summary", "status", "location_mode", "sort_order", "why_reasons", "applies_to", "rule"]:
             if field in data:
                 setattr(task, field, data[field])
+        if "source" in data and isinstance(data["source"], dict):
+            sd = data["source"]
+            publisher = (sd.get("publisher") or "").strip()[:120]
+            stitle = (sd.get("title") or "").strip()[:200]
+            if publisher or stitle:
+                skey = slugify(f"{publisher}-{stitle}")[:190] or f"source-{uuid4().hex[:8]}"
+                src, _ = OfficialSource.objects.get_or_create(
+                    key=skey, defaults={"publisher": publisher, "title": stitle}
+                )
+                src.url = (sd.get("url") or src.url or "").strip()
+                lv = parse_date(sd.get("last_verified"))
+                if lv:
+                    src.last_verified = lv
+                src.save()
+                task.source = src
         if "province" in data or "province_code" in data:
             prov = data.get("province") or data.get("province_code")
             if prov in ["All", "all", "default"]:
@@ -413,6 +432,36 @@ def task_admin_detail(request, task_id):
         task.save()
         log_admin(request, "task", task.id, "archive", after={"title": task.title})
         return Response({"status": "archived"})
+
+
+@api_view(["GET"])
+@permission_classes([IsDashboardAdmin])
+def task_preview(request, task_id):
+    """Preview a task (including drafts) in the mobile task shape."""
+    task = Task.objects.filter(id=task_id).select_related("stage", "source").first()
+    if not task:
+        raise NotFound("Task not found")
+    return Response({
+        "id": str(task.id),
+        "key": task.key,
+        "title": task.title,
+        "summary": task.summary,
+        "stage": task.stage.key if task.stage else None,
+        "stage_title": task.stage.title if task.stage else None,
+        "province_code": task.province or "All",
+        "province": task.province or "All",
+        "status": task.status,
+        "why": task.why_reasons,
+        "applies_to": task.applies_to,
+        "rule": task.rule,
+        "location_mode": task.location_mode,
+        "design_screen": task.design_screen,
+        "blocks": blocks_for(task, published_only=False),
+        "checklist": [{"id": str(c.id), "text": c.text, "per_person": c.per_person,
+                       "sort_order": c.sort_order} for c in task.checklist.order_by("sort_order")],
+        "official_source": source_dict(task.source),
+        "preview": True,
+    })
 
 
 @api_view(["POST"])
@@ -562,6 +611,7 @@ def places_api(request):
             "coord_verified": p.coord_verified,
             "phone": p.phone,
             "website": p.website,
+            "hours": p.hours,
             "status": p.status,
             "linked_tasks": tasks_by_cat.get(p.category_id, []),
         } for p in qs]
@@ -596,6 +646,8 @@ def places_api(request):
             lng=d.get("lng"),
             phone=d.get("phone", ""),
             website=d.get("website", ""),
+            hours=d.get("hours") if isinstance(d.get("hours"), dict) else {},
+            coord_verified=bool(d.get("coord_verified", False)),
             status=d.get("status", ContentStatus.DRAFT),
         )
 
@@ -629,11 +681,12 @@ def place_detail_manage_api(request, place_id):
             "coord_verified": place.coord_verified,
             "phone": place.phone,
             "website": place.website,
+            "hours": place.hours,
             "status": place.status,
         })
     elif request.method == "PATCH":
         d = request.data
-        for field in ["name", "address", "phone", "website", "status", "lat", "lng"]:
+        for field in ["name", "address", "phone", "website", "status", "lat", "lng", "hours", "coord_verified"]:
             if field in d:
                 setattr(place, field, d[field])
         if "category_key" in d:
@@ -857,17 +910,29 @@ def offers_api(request):
         return Response(out)
     elif request.method == "POST":
         d = request.data
-        partner = Partner.objects.filter(id=d.get("partner_id")).first()
+        partner = Partner.objects.filter(id=d.get("partner_id")).first() if d.get("partner_id") else None
+        if not partner:
+            return Response({"detail": "Valid partner_id is required."}, status=status.HTTP_400_BAD_REQUEST)
+        title = (d.get("title") or "").strip()
+        if not title:
+            return Response({"detail": "Title is required."}, status=status.HTTP_400_BAD_REQUEST)
+        key = (d.get("key") or slugify(title) or f"offer-{uuid4().hex[:8]}")[:160]
+        base_key = key
+        while Offer.objects.filter(key=key).exists():
+            key = f"{base_key[:150]}-{uuid4().hex[:6]}"
         offer = Offer.objects.create(
+            key=key,
             partner=partner,
-            title=d.get("title"),
+            title=title,
             category=d.get("category", ""),
+            city=City.objects.filter(name=d.get("city")).first() if d.get("city") else None,
             code=d.get("code", ""),
             link=d.get("link", ""),
+            ends_at=parse_date(d.get("ends_at")),
             status=d.get("status", ContentStatus.DRAFT),
         )
-        log_admin(request, "offer", offer.id, "create", after={"title": offer.title})
-        return Response({"id": str(offer.id), "title": offer.title}, status=status.HTTP_201_CREATED)
+        log_admin(request, "offer", offer.id, "create", after={"title": offer.title, "key": offer.key})
+        return Response({"id": str(offer.id), "key": offer.key, "title": offer.title}, status=status.HTTP_201_CREATED)
 
 
 # ---------------- LAYOUT & SCREENS ----------------
@@ -911,13 +976,26 @@ def users_api(request):
         return Response(out)
     elif request.method == "POST":
         d = request.data
-        username = d.get("username") or d.get("email")
+        email = (d.get("email") or "").strip().lower()
+        username = (d.get("username") or email).strip()
+        password = d.get("password") or ""
+        role = d.get("admin_role", "editor")
+        if role not in dict(User.AdminRole.choices):
+            return Response({"detail": "Invalid admin_role."}, status=status.HTTP_400_BAD_REQUEST)
+        if not username or not email:
+            return Response({"detail": "Email and username are required."}, status=status.HTTP_400_BAD_REQUEST)
+        if len(password) < 8:
+            return Response({"detail": "A password of at least 8 characters is required."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(username__iexact=username).exists() or User.objects.filter(email__iexact=email).exists():
+            return Response({"detail": "A user with that username or email already exists."},
+                            status=status.HTTP_400_BAD_REQUEST)
         u = User.objects.create_user(
             username=username,
-            email=d.get("email"),
-            password=d.get("password") or "SettlePass2026!",
-            admin_role=d.get("admin_role", "editor"),
-            is_staff=True if d.get("admin_role") else False
+            email=email,
+            password=password,
+            admin_role=role,
+            is_staff=True,
         )
         log_admin(request, "user", u.id, "create", after={"email": u.email, "admin_role": u.admin_role})
         return Response({"id": str(u.id), "email": u.email, "admin_role": u.admin_role}, status=status.HTTP_201_CREATED)
@@ -1061,6 +1139,8 @@ def events_api(request):
             "id": str(e.id), "key": e.key, "title": e.title, "when_text": e.when_text,
             "city": e.city.name if e.city else "", "place_id": str(e.place_id) if e.place_id else None,
             "place": e.place.name if e.place else "", "cost": e.cost, "details": e.details,
+            "starts_at": e.starts_at.isoformat() if e.starts_at else None,
+            "ends_at": e.ends_at.isoformat() if e.ends_at else None,
             "status": e.status, "blocks": blocks_for(e, published_only=False),
         } for e in qs])
     d = request.data
@@ -1071,6 +1151,8 @@ def events_api(request):
         city=City.objects.filter(name=d.get("city")).first() if d.get("city") else None,
         place=Place.objects.filter(id=d.get("place_id")).first() if d.get("place_id") else None,
         cost=d.get("cost", ""),
+        starts_at=parse_datetime(d.get("starts_at")) if d.get("starts_at") else None,
+        ends_at=parse_datetime(d.get("ends_at")) if d.get("ends_at") else None,
         details=d.get("details") or {},
         status=d.get("status", ContentStatus.DRAFT),
     )
@@ -1088,7 +1170,10 @@ def event_detail_manage_api(request, event_id):
         return Response({
             "id": str(event.id), "key": event.key, "title": event.title, "when_text": event.when_text,
             "city": event.city.name if event.city else "", "place_id": str(event.place_id) if event.place_id else None,
-            "cost": event.cost, "details": event.details, "status": event.status,
+            "cost": event.cost, "details": event.details,
+            "starts_at": event.starts_at.isoformat() if event.starts_at else None,
+            "ends_at": event.ends_at.isoformat() if event.ends_at else None,
+            "status": event.status,
             "blocks": blocks_for(event, published_only=False),
         })
     if request.method == "PATCH":
@@ -1098,6 +1183,10 @@ def event_detail_manage_api(request, event_id):
                 setattr(event, field, d[field])
         if "details" in d:
             event.details = d["details"] or {}
+        if "starts_at" in d:
+            event.starts_at = parse_datetime(d["starts_at"]) if d["starts_at"] else None
+        if "ends_at" in d:
+            event.ends_at = parse_datetime(d["ends_at"]) if d["ends_at"] else None
         if "city" in d:
             event.city = City.objects.filter(name=d["city"]).first() if d["city"] else None
         if "place_id" in d:

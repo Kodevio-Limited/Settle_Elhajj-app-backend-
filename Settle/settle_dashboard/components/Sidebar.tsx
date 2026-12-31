@@ -19,7 +19,7 @@ import {
   LogOut,
   CalendarDays,
 } from 'lucide-react';
-import { adminLogout } from '@/lib/api';
+import { adminLogout, getStoredUser } from '@/lib/api';
 
 interface NavItem {
   title: string;
@@ -35,13 +35,15 @@ interface NavSection {
 export const Sidebar: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
+  const currentUser = typeof window !== 'undefined' ? getStoredUser() : null;
+  const isSuperAdmin = !currentUser || currentUser.admin_role === 'super_admin';
 
   const sections: NavSection[] = [
     {
       title: 'WORKSPACE',
       items: [
         { title: 'Dashboard', href: '/', icon: <LayoutDashboard size={19} /> },
-        { title: 'Users', href: '/users', icon: <Users size={19} /> },
+        ...(isSuperAdmin ? [{ title: 'Users', href: '/users', icon: <Users size={19} /> }] : []),
         { title: 'Stages', href: '/stages', icon: <Layers size={19} /> },
         { title: 'Personalization', href: '/screens', icon: <UserCheck size={19} /> },
       ],

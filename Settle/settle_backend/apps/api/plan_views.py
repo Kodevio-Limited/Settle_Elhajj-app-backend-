@@ -16,7 +16,7 @@ from apps.accounts.models import AuthIdentity, Device
 from apps.content.models import ChecklistItem, Task, TaskDependency
 from apps.core.models import City, ContentStatus, Province
 from apps.households.models import Household, HouseholdMember
-from apps.ops.models import DeletionJob, ExportJob
+from apps.ops.models import AuditLog, DeletionJob, ExportJob
 from apps.partners.models import Offer
 from apps.places.models import Event, FreePass, Place
 from apps.planner.models import (ChecklistTick, MemberTask, PlanChange, Reminder, SavedItem)
@@ -871,6 +871,17 @@ def account_delete(request):
         user.set_unusable_password()
         user.save()
         steps.append("profile")
+        try:
+            AuditLog.objects.create(
+                admin=None,
+                entity_type="user",
+                entity_id=user.id,
+                action="delete",
+                before=None,
+                after={"user_hash": user_hash, "steps": steps},
+            )
+        except Exception:
+            pass
         job = DeletionJob.objects.create(user_hash=user_hash, status="done", steps_done=steps)
         return Response({"status": "deleted", "job_id": str(job.id), "steps_done": steps})
     except Exception as exc:

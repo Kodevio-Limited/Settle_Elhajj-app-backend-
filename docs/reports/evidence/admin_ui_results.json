@@ -1,0 +1,119 @@
+{
+  "generated_at": "2026-12-31T10:22:13.005Z",
+  "results": [
+    {
+      "id": "A1/logged_out_redirect",
+      "name": "Logged-out visit redirects to /login",
+      "status": "PASS",
+      "detail": "/login"
+    },
+    {
+      "id": "A1/logged_out_blocked",
+      "name": "Logged-out /tasks redirects to /login",
+      "status": "PASS",
+      "detail": "/login"
+    },
+    {
+      "id": "A1/login_hint",
+      "name": "Login page has no hardcoded default password",
+      "status": "FAIL",
+      "detail": "Login page displays default credentials hint"
+    },
+    {
+      "id": "A1/ui_login",
+      "name": "Super admin UI login",
+      "status": "PASS",
+      "detail": "/"
+    },
+    {
+      "id": "A15/kpis_ui",
+      "name": "Dashboard KPI cards show real backend numbers",
+      "status": "PASS",
+      "detail": "users=6 active=0 completed=0 published=88"
+    },
+    {
+      "id": "PR-14/fake_kpi_ui",
+      "name": "No fake fallback KPI numbers in production UI",
+      "status": "PASS",
+      "detail": "No known fake fallback values found"
+    },
+    {
+      "id": "A/UI/users",
+      "name": "Admin page Users loads",
+      "status": "PASS",
+      "detail": "url=/users"
+    },
+    {
+      "id": "A/UI/stages",
+      "name": "Admin page Stages loads",
+      "status": "PASS",
+      "detail": "url=/stages"
+    },
+    {
+      "id": "A/UI/tasks",
+      "name": "Admin page Tasks loads",
+      "status": "PASS",
+      "detail": "url=/tasks"
+    },
+    {
+      "id": "A/UI/locations",
+      "name": "Admin page Locations loads",
+      "status": "PASS",
+      "detail": "url=/locations"
+    },
+    {
+      "id": "A/UI/guides",
+      "name": "Admin page Guides loads",
+      "status": "PASS",
+      "detail": "url=/guides"
+    },
+    {
+      "id": "A/UI/partners",
+      "name": "Admin page Partners loads",
+      "status": "PASS",
+      "detail": "url=/partners"
+    },
+    {
+      "id": "A/UI/pathways",
+      "name": "Admin page Pathways loads",
+      "status": "PASS",
+      "detail": "url=/pathways"
+    },
+    {
+      "id": "A/UI/screens",
+      "name": "Admin page Screens loads",
+      "status": "PASS",
+      "detail": "url=/screens"
+    },
+    {
+      "id": "A/UI/reports",
+      "name": "Admin page Reports loads",
+      "status": "PASS",
+      "detail": "url=/reports"
+    },
+    {
+      "id": "A/UI/audit",
+      "name": "Admin page Audit loads",
+      "status": "PASS",
+      "detail": "url=/audit"
+    },
+    {
+      "id": "A/UI/guide",
+      "name": "Admin page Guide loads",
+      "status": "PASS",
+      "detail": "url=/guide"
+    },
+    {
+      "id": "A/UIsearch",
+      "name": "Header search navigates to tasks results",
+      "status": "PASS",
+      "detail": "/tasks?q=SIN"
+    },
+    {
+      "id": "console_errors",
+      "name": "No console errors during admin UI pass",
+      "status": "FAIL",
+      "detail": "Failed to load resource: the server responded with a status of 404 () | Failed to load resource: the server responded with a status of 404 ()"
+    }
+  ]
+}

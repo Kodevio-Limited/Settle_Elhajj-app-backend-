@@ -1,0 +1,6 @@
+Settle/settle_dashboard/app/login/page.tsx:82:          Default seeded account: <span className="font-mono">admin@settle.ca</span> /{' '}
+Settle/settle_dashboard/app/login/page.tsx:83:          <span className="font-mono">[REDACTED_DEFAULT_PASSWORD]</span>
+Settle/settle_backend/apps/core/management/commands/seed_settle.py:260:        password = os.environ.get("DJANGO_SUPERUSER_PASSWORD", "[REDACTED_DEFAULT_PASSWORD]")
+Settle/docker-compose.yml:70:      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-[REDACTED_DEFAULT_PASSWORD]}
+Settle/docker-compose.yml:112:      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-[REDACTED_DEFAULT_PASSWORD]}
+33

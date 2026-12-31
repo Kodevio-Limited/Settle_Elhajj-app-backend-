@@ -1,0 +1,362 @@
+{
+  "generated_at": "2026-12-31T10:20:40Z",
+  "suffix": "1798712430",
+  "results": [
+    {
+      "id": "PR-01/health",
+      "test": "Health endpoint",
+      "status": "PASS",
+      "detail": "200 {'status': 'ok'}"
+    },
+    {
+      "id": "U5/journey",
+      "test": "Public journey returns stages",
+      "status": "PASS",
+      "detail": "200 stages=13"
+    },
+    {
+      "id": "U6/task_detail",
+      "test": "Task detail public API",
+      "status": "PASS",
+      "detail": "200 blocks=5 checklist=3 source={'id': '7a01800b-63b4-41df-9edd-abdc367fc1be', 'key': 'canadaca-social-insurance-number', 'publisher': 'Canada.ca', 'title': 'Social Insurance Number', 'url': '', 'last_verified': None}"
+    },
+    {
+      "id": "PR-13/source",
+      "test": "Task has official source URL + last_verified date",
+      "status": "FAIL",
+      "detail": "source url='' last_verified=None"
+    },
+    {
+      "id": "U11/guides_api",
+      "test": "Public guides API",
+      "status": "PASS",
+      "detail": "200 count=8"
+    },
+    {
+      "id": "U13/pathways_count",
+      "test": "45 regulated-job pathways available",
+      "status": "FAIL",
+      "detail": "200 count=44 (requirement 45)"
+    },
+    {
+      "id": "U10/search",
+      "test": "Search returns results",
+      "status": "PASS",
+      "detail": "200 results=6"
+    },
+    {
+      "id": "U12/explore",
+      "test": "Explore API shape",
+      "status": "PASS",
+      "detail": "200 places=6, events=3, passes=4, offers=0"
+    },
+    {
+      "id": "U4/noauth",
+      "test": "Plan requires auth (401)",
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    {
+      "id": "A1/noauth",
+      "test": "Dashboard requires admin auth (401)",
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    {
+      "id": "U2/otp_request",
+      "test": "OTP request accepted",
+      "status": "PASS",
+      "detail": "200 dev_code_present=False"
+    },
+    {
+      "id": "U2/otp_delivery",
+      "test": "Real OTP email send + verify/resend/expiry (needs TEST_MAILBOX)",
+      "status": "BLOCKED",
+      "detail": ".env.qa TEST_MAILBOX=UNKNOWN; SMTP not configured by client yet"
+    },
+    {
+      "id": "U2/otp_wrong",
+      "test": "Wrong OTP rejected",
+      "status": "PASS",
+      "detail": "400 {'detail': 'That code is not right. Check it and try again.'}"
+    },
+    {
+      "id": "PR-02/social",
+      "test": "Sign in with Apple/Google",
+      "status": "FAIL",
+      "detail": "status=501 (not configured)"
+    },
+    {
+      "id": "A1/roles",
+      "test": "Editor/reviewer login",
+      "status": "PASS",
+      "detail": "editor=200 reviewer=200"
+    },
+    {
+      "id": "A1/editor_users",
+      "test": "Editor blocked from /users/ (server-side role limit)",
+      "status": "FAIL",
+      "detail": "editor status=200 (expected 403)"
+    },
+    {
+      "id": "A1/reviewer_content",
+      "test": "Reviewer blocked from creating tasks",
+      "status": "FAIL",
+      "detail": "reviewer create task status=201"
+    },
+    {
+      "id": "A15/stats",
+      "test": "Dashboard KPIs match backend counts",
+      "status": "PASS",
+      "detail": "stats.total_tasks=90 tasks_manage_len=90"
+    },
+    {
+      "id": "A4/task_create",
+      "test": "Admin creates task",
+      "status": "PASS",
+      "detail": "201 id=368fde72-1e5d-4f0a-8d88-3f184349c0fb"
+    },
+    {
+      "id": "X3/publish_visible",
+      "test": "Published task appears in app API",
+      "status": "PASS",
+      "detail": "200 title=QA-UAT Task"
+    },
+    {
+      "id": "A4/task_edit",
+      "test": "Admin edits task title/why",
+      "status": "PASS",
+      "detail": "patch=200 title=QA-UAT Task Edited why=['QA-why updated']"
+    },
+    {
+      "id": "A4/blocks",
+      "test": "Admin add/edit/delete block",
+      "status": "PASS",
+      "detail": "create=201 update=200 delete=200"
+    },
+    {
+      "id": "A4/checklist",
+      "test": "Admin add/edit/delete checklist item",
+      "status": "PASS",
+      "detail": "create=201 update=200 delete=200"
+    },
+    {
+      "id": "X3/lifecycle",
+      "test": "Draft/archive task hidden from app",
+      "status": "PASS",
+      "detail": "draft=404 archived=404"
+    },
+    {
+      "id": "A5/task_rule_edit",
+      "test": "Admin can edit rule/applies_to via API",
+      "status": "FAIL",
+      "detail": "patch=200 applies_to_after='' (rule field not accepted by admin API)"
+    },
+    {
+      "id": "A4/preview",
+      "test": "Task preview endpoint",
+      "status": "FAIL",
+      "detail": "GET preview status=404"
+    },
+    {
+      "id": "A3/stage_create",
+      "test": "Admin creates stage",
+      "status": "PASS",
+      "detail": "201"
+    },
+    {
+      "id": "X4/stage_order",
+      "test": "Stage order change reflected in Journey",
+      "status": "PASS",
+      "detail": "present=True first_after=qa-uat-stage-1798712430"
+    },
+    {
+      "id": "A6/place_create",
+      "test": "Admin creates published place",
+      "status": "PASS",
+      "detail": "201 id=06022037-3410-4195-9d0d-a77328c973fe"
+    },
+    {
+      "id": "X5/nearby",
+      "test": "New place appears in nearby API",
+      "status": "PASS",
+      "detail": "status=200 found=True"
+    },
+    {
+      "id": "A6/place_fields",
+      "test": "Place hours / coord_verified editable + returned",
+      "status": "FAIL",
+      "detail": "patch=200 coord_verified=False hours=None"
+    },
+    {
+      "id": "X5/draft_hidden",
+      "test": "Draft place hidden from nearby",
+      "status": "PASS",
+      "detail": "hidden=True"
+    },
+    {
+      "id": "A7/partner_create",
+      "test": "Admin creates partner",
+      "status": "PASS",
+      "detail": "201"
+    },
+    {
+      "id": "A7/offer_create",
+      "test": "Admin creates published offer",
+      "status": "FAIL",
+      "detail": "500"
+    },
+    {
+      "id": "A8/event_dates",
+      "test": "Event create/edit supports real start/end dates",
+      "status": "FAIL",
+      "detail": "posted starts_at; returned starts_at=None"
+    },
+    {
+      "id": "A8/pass_create",
+      "test": "Admin creates/publishes pass",
+      "status": "PASS",
+      "detail": "201"
+    },
+    {
+      "id": "A11/guide_create",
+      "test": "Admin creates/publishes guide",
+      "status": "PASS",
+      "detail": "201"
+    },
+    {
+      "id": "A9/pathway_create",
+      "test": "Admin creates pathway",
+      "status": "PASS",
+      "detail": "201"
+    },
+    {
+      "id": "X7/pathway_search",
+      "test": "New pathway appears in public list/search",
+      "status": "PASS",
+      "detail": "public_list=True search=True"
+    },
+    {
+      "id": "X8/report_create",
+      "test": "App report creates review queue item",
+      "status": "PASS",
+      "detail": "201"
+    },
+    {
+      "id": "A10/report_queue",
+      "test": "Admin report queue lists app report",
+      "status": "PASS",
+      "detail": "listed=True"
+    },
+    {
+      "id": "A10/report_status",
+      "test": "Admin changes report status",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "U17/content_notice",
+      "test": "Content-updated notice exposed to app",
+      "status": "FAIL",
+      "detail": "No public content-update/notice field or endpoint (task_detail has no notice; only admin task CRUD)"
+    },
+    {
+      "id": "A2/staff_create",
+      "test": "Admin creates staff account",
+      "status": "PASS",
+      "detail": "create=201 login=200"
+    },
+    {
+      "id": "X2/onboarding",
+      "test": "Onboarding creates household + plan",
+      "status": "PASS",
+      "detail": "status=201 summary={'total': 64, 'done': 0, 'percent': 0}"
+    },
+    {
+      "id": "U3/consents",
+      "test": "Consent choices stored with audit trail",
+      "status": "PASS",
+      "detail": "post=201 me=200 kinds=['analytics', 'terms']"
+    },
+    {
+      "id": "U14/export_json",
+      "test": "Account export returns JSON data",
+      "status": "PASS",
+      "detail": "status=200 keys=['id', 'status', 'format', 'created_at', 'data']"
+    },
+    {
+      "id": "PR-11/export_pdf",
+      "test": "Export includes PDF",
+      "status": "FAIL",
+      "detail": "API returns JSON only; no PDF generation endpoint"
+    },
+    {
+      "id": "U14/pause",
+      "test": "Pause account",
+      "status": "PASS",
+      "detail": "200 {'paused': True}"
+    },
+    {
+      "id": "X10/delete",
+      "test": "Delete purges account and revokes token",
+      "status": "PASS",
+      "detail": "delete=200 status=deleted old_token=401 relogin=401"
+    },
+    {
+      "id": "X10/delete_audit",
+      "test": "Account deletion recorded in audit log",
+      "status": "PASS",
+      "detail": "audit_has_delete=True (account_delete does not write AuditLog)"
+    },
+    {
+      "id": "A12/translations",
+      "test": "No translation admin API",
+      "status": "FAIL",
+      "detail": "GET /translations/ -> 404"
+    },
+    {
+      "id": "A5/personalization",
+      "test": "No rule builder API",
+      "status": "FAIL",
+      "detail": "GET /rules/ -> 404"
+    },
+    {
+      "id": "A13/analytics",
+      "test": "No drop-off/partner-click analytics API",
+      "status": "FAIL",
+      "detail": "GET /dashboard/analytics/ -> 404"
+    },
+    {
+      "id": "A14/settings",
+      "test": "No app settings/feature flags API",
+      "status": "FAIL",
+      "detail": "GET /ops/settings/ -> 404"
+    },
+    {
+      "id": "A14/audit_filter",
+      "test": "Audit log filter/export",
+      "status": "FAIL",
+      "detail": "GET /ops/audit/?action=update&export=1 -> 200 (Audit endpoint may ignore filters/export)"
+    }
+  ],
+  "evidence": {
+    "super_login": {
+      "status": 200,
+      "role": "super_admin"
+    },
+    "role_logins": {
+      "editor": 200,
+      "reviewer": 200,
+      "editor_role": "editor",
+      "reviewer_role": "reviewer"
+    },
+    "journey": {
+      "stages": 13,
+      "tasks": 81
+    },
+    "otp_request": {
+      "status": 200,
+      "has_dev_code": false
+    }
+  }
+}

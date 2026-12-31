@@ -61,6 +61,7 @@ urlpatterns = [
     path("tasks-manage/", views.tasks_api, name="api_tasks_manage"),
     path("tasks-manage/<uuid:task_id>/", views.task_admin_detail, name="api_task_admin_detail"),
     path("tasks-manage/<uuid:task_id>/status/", views.task_change_status, name="api_task_change_status"),
+    path("tasks-manage/<uuid:task_id>/preview/", views.task_preview, name="api_task_preview"),
     path("tasks-manage/<uuid:task_id>/blocks/", views.add_task_block, name="api_add_task_block"),
     path("tasks-manage/<uuid:task_id>/checklist/", views.task_checklist_api, name="api_task_checklist"),
     path("tasks-manage/<uuid:task_id>/checklist/<uuid:item_id>/", views.task_checklist_item_api, name="api_task_checklist_item"),
