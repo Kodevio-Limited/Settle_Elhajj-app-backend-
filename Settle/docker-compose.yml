@@ -88,7 +88,7 @@ services:
     networks:
       - backend-net
 
-  backend:
+  settle-backend:
     build:
       context: ./settle_backend
       dockerfile: Dockerfile
@@ -163,10 +163,11 @@ services:
       # Backend port + health-checked load balancing
       - traefik.http.services.settle-backend.loadbalancer.server.port=8000
       - traefik.http.services.settle-backend.loadbalancer.healthcheck.path=/api/health/
+      - "traefik.http.services.settle-backend.loadbalancer.healthcheck.hostname=${BACKEND_DOMAIN:-settlebackend.kodevio.com}"
       - traefik.http.services.settle-backend.loadbalancer.healthcheck.interval=15s
       - traefik.http.services.settle-backend.loadbalancer.healthcheck.timeout=5s
 
-  dashboard:
+  settle-dashboard:
     build:
       context: ./settle_dashboard
       dockerfile: Dockerfile
@@ -174,11 +175,11 @@ services:
     stop_grace_period: 30s
     environment:
       NODE_ENV: production
-      INTERNAL_BACKEND_URL: http://backend:8000
+      INTERNAL_BACKEND_URL: http://settle-backend:8000
       PORT: "3000"
       HOSTNAME: 0.0.0.0
     depends_on:
-      backend:
+      settle-backend:
         condition: service_healthy
     healthcheck:
       test:
