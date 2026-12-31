@@ -6,6 +6,13 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or os.environ.get("SECRET_KEY",
 DEBUG = (os.environ.get("DJANGO_DEBUG") or os.environ.get("DEBUG", "1")) in ("1", "True", "true", "True")
 allowed = os.environ.get("DJANGO_ALLOWED_HOSTS") or os.environ.get("ALLOWED_HOSTS", "*")
 ALLOWED_HOSTS = [h.strip() for h in allowed.split(",") if h.strip()]
+# Internal container hostnames are used by the dashboard -> backend proxy and
+# local Docker health checks; allow them even when operators set a strict
+# public ALLOWED_HOSTS list.
+if "*" not in ALLOWED_HOSTS:
+    for _internal_host in ("localhost", "127.0.0.1", "settle-backend", "backend", "web"):
+        if _internal_host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_internal_host)
 
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",

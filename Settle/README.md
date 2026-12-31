@@ -37,7 +37,7 @@ POSTGRES_PASSWORD=<strong-db-password>
 DJANGO_SUPERUSER_EMAIL=admin@settle.ca
 DJANGO_SUPERUSER_PASSWORD=<strong-admin-password>
 
-ALLOWED_HOSTS=settlebackend.kodevio.com,settle.kodevio.com,localhost,127.0.0.1,backend
+ALLOWED_HOSTS=settlebackend.kodevio.com,settle.kodevio.com,localhost,127.0.0.1,settle-backend,backend
 CORS_ALLOW_ALL_ORIGINS=0
 CORS_ALLOWED_ORIGINS=https://settle.kodevio.com
 CSRF_TRUSTED_ORIGINS=https://settle.kodevio.com,https://settlebackend.kodevio.com
