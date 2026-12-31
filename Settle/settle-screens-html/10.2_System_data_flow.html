@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>10.2 System data flow</title><meta name="viewport" content="width=1440">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<style>body{margin:0;background:#F4F4F5}a{color:#123332}a:hover{color:#0A2120}</style>
+</head><body style="margin:0;width:1440px;height:1040px">
+
+<div style="width:1440px;height:1040px;box-sizing:border-box;overflow:hidden;background:#F4F4F5;color:#123332;font-family:'IBM Plex Sans',sans-serif;padding:56px 60px;display:flex;flex-direction:column;gap:28px">
+<header style="display:flex;justify-content:space-between;align-items:flex-end">
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-size:14px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:#A82227">Settle · how data moves</span>
+<h1 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:44px;letter-spacing:-1.2px">System data flow</h1>
+</div>
+<p style="margin:0;max-width:520px;font-size:15px;line-height:1.5;color:#3B4747">The phone talks only to Settle's backend in Canada, plus Apple's on-device frameworks. Government services are link-outs: the person talks to them directly.</p>
+</header>
+<div style="display:grid;grid-template-columns:380px 60px minmax(0, 1fr) 60px 380px;align-items:stretch">
+<section style="background:#FFFFFF;border:2px solid #123332;border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:22px">Settle iPhone app</h2>
+<p style="margin:0;font-size:13px;color:#5A5F6B">Everything the person sees; works offline for the essentials</p>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="padding:10px 12px;border-radius:12px;background:#E2ECEB;font-size:14px"><strong>Offline cache</strong> — plan, checklists, crisis lines</div>
+<div style="padding:10px 12px;border-radius:12px;background:#E2ECEB;font-size:14px"><strong>Keychain</strong> — sign-in tokens</div>
+<div style="padding:10px 12px;border-radius:12px;background:#E2ECEB;font-size:14px"><strong>Core Location</strong> — approximate, never uploaded</div>
+<div style="padding:10px 12px;border-radius:12px;background:#E2ECEB;font-size:14px"><strong>MapKit</strong> — maps · Apple Maps directions</div>
+<div style="padding:10px 12px;border-radius:12px;background:#E2ECEB;font-size:14px"><strong>EventKit</strong> — iPhone Calendar entries</div>
+<div style="padding:10px 12px;border-radius:12px;background:#E2ECEB;font-size:14px"><strong>UserNotifications</strong> — local reminders</div>
+<div style="padding:10px 12px;border-radius:12px;background:#E2ECEB;font-size:14px"><strong>Postal-area file</strong> — bundled StatCan data</div>
+</div>
+</section>
+<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
+<svg aria-hidden="true" height="40" viewbox="0 0 60 40" width="60"><path d="M4 14H52M44 6l8 8-8 8" fill="none" stroke="#123332" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path><path d="M56 30H8M16 22l-8 8 8 8" fill="none" stroke="#123332" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
+<span style="font-size:11px;font-weight:600;color:#123332;text-align:center">HTTPS</span>
+</div>
+<section style="background:#123332;color:#FFFFFF;border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:22px">Settle backend · hosted in Canada</h2>
+<p style="margin:0;font-size:13px;color:#CFE3E1">One API gateway in front of small services</p>
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px">
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Auth &amp; accounts</div>
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Profile (household)</div>
+<div style="padding:10px 12px;border-radius:12px;background:#CA292E;font-size:14px;font-weight:600">Rules engine</div>
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Recalculation</div>
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Task state &amp; ticks</div>
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Reminder scheduler</div>
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Places (nearby)</div>
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Search</div>
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Referral router</div>
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Consent &amp; audit log</div>
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Export &amp; deletion jobs</div>
+<div style="padding:10px 12px;border-radius:12px;background:#346767;font-size:14px">Household invites</div>
+</div>
+<div style="margin-top:auto;padding:12px 14px;border-radius:12px;border:1px dashed #6F9A99;font-size:14px;color:#CFE3E1"><strong style="color:#FFFFFF">Encrypted database</strong> · Canadian region · no documents, no ID numbers, no birthdates</div>
+</section>
+<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
+<svg aria-hidden="true" height="40" viewbox="0 0 60 40" width="60"><path d="M4 14H52M44 6l8 8-8 8" fill="none" stroke="#123332" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path><path d="M56 30H8M16 22l-8 8 8 8" fill="none" stroke="#123332" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
+<span style="font-size:11px;font-weight:600;color:#123332;text-align:center">APIs</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<section style="background:#FFFFFF;border:1px solid #DEDEE2;border-radius:18px;padding:14px 16px"><h3 style="margin:0 0 4px;font-size:15px;font-weight:600">Identity</h3><p style="margin:0;font-size:13px;line-height:1.45;color:#3B4747">Sign in with Apple · Google · email-code provider</p></section>
+<section style="background:#FFFFFF;border:1px solid #DEDEE2;border-radius:18px;padding:14px 16px"><h3 style="margin:0 0 4px;font-size:15px;font-weight:600">Messaging</h3><p style="margin:0;font-size:13px;line-height:1.45;color:#3B4747">APNs · transactional email · SMS / WhatsApp (phase 2)</p></section>
+<section style="background:#FFFFFF;border:1px solid #DEDEE2;border-radius:18px;padding:14px 16px"><h3 style="margin:0 0 4px;font-size:15px;font-weight:600">Content operations</h3><p style="margin:0;font-size:13px;line-height:1.45;color:#3B4747">Headless CMS · translation platform · source monitor · review queue</p></section>
+<section style="background:#FFFFFF;border:1px solid #DEDEE2;border-radius:18px;padding:14px 16px"><h3 style="margin:0 0 4px;font-size:15px;font-weight:600">Open data &amp; partners</h3><p style="margin:0;font-size:13px;line-height:1.45;color:#3B4747">open.canada.ca · data.ontario.ca · Peel ArcGIS · 211 (phase 2) · Bank of Canada Valet (phase 2)</p></section>
+<section style="background:#FFFFFF;border:1px solid #DEDEE2;border-radius:18px;padding:14px 16px"><h3 style="margin:0 0 4px;font-size:15px;font-weight:600">Operations</h3><p style="margin:0;font-size:13px;line-height:1.45;color:#3B4747">Opt-in analytics · crash reporting · support inbox · uptime</p></section>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:380px minmax(0, 1fr);gap:24px;align-items:stretch">
+<section style="border:2px dashed #A82227;border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;background:#F7E4E5">
+<h2 style="margin:0;font-size:17px;font-weight:600;color:#5C1518">Official services — link-outs only</h2>
+<p style="margin:0;font-size:14px;line-height:1.45;color:#5C1518">IRCC · Service Canada · CRA · ServiceOntario · DriveTest · Health Care Connect · school boards. Opened from the app; the person deals with them directly. No data passes through Settle.</p>
+</section>
+<section style="border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;border:1px solid #DEDEE2">
+<h2 style="margin:0;font-size:17px;font-weight:600">Privacy notes for counsel</h2>
+<p style="margin:0;font-size:14px;line-height:1.5;color:#3B4747">Apple, Google, APNs, crash reporting and some email providers process data outside Canada. Each gets only the minimum it needs (an ID, a push token, a crash trace with personal data scrubbed). Confirm vendor choices, cross-border terms and the App Privacy label with Canadian privacy counsel before launch.</p>
+</section>
+</div>
+</div>
+</body></html>

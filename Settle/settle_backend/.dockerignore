@@ -1,0 +1,39 @@
+.git
+.gitignore
+
+# Never bake local secrets / env files into the image
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# IDE files
+.vscode/
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Database
+*.sqlite3
+db.sqlite3
+
+# Logs
+*.log
+
+# Static and Media
+media/
+staticfiles/
