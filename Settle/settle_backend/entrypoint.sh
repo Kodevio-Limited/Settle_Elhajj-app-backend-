@@ -25,14 +25,17 @@ wait_for_db() {
 }
 
 # If we are starting the web server or running a default command
-if [ "${1:-}" = "python" ] || [ "${1:-}" = "gunicorn" ] || [ "${1:-}" = "uvicorn" ] || [ $# -eq 0 ]; then
-    wait_for_db
-    echo "📦 Applying database migrations..."
-    python manage.py migrate --noinput
-    echo "🎨 Collecting static files..."
-    python manage.py collectstatic --noinput || echo "Static collection completed."
-    echo "🌱 Ensuring baseline content and dashboard admin exist..."
-    python manage.py seed_settle --if-empty || echo "Seed step skipped (will retry on next start)."
+# (SKIP_BOOTSTRAP=1 is used when a separate one-shot migrate service owns DB setup)
+if [ "${SKIP_BOOTSTRAP:-0}" != "1" ]; then
+    if [ "${1:-}" = "python" ] || [ "${1:-}" = "gunicorn" ] || [ "${1:-}" = "uvicorn" ] || [ $# -eq 0 ]; then
+        wait_for_db
+        echo "📦 Applying database migrations..."
+        python manage.py migrate --noinput
+        echo "🎨 Collecting static files..."
+        python manage.py collectstatic --noinput || echo "Static collection completed."
+        echo "🌱 Ensuring baseline content and dashboard admin exist..."
+        python manage.py seed_settle --if-empty || echo "Seed step skipped (will retry on next start)."
+    fi
 fi
 
 if [ $# -eq 0 ]; then

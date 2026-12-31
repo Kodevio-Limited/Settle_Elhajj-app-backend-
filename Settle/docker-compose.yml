@@ -1,52 +1,227 @@
-services:
-  web:
-    build: ./settle_backend
-    container_name: settle_backend
-    ports:
-      - "${WEB_PORT:-8001}:8000"
-    volumes:
-      - ./settle_backend:/app
-      - static_volume:/app/staticfiles
-      - media_volume:/app/media
-    env_file:
-      - ./settle_backend/.env
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
-    command: python manage.py runserver 0.0.0.0:8000
+# Settle — single Dokploy deployment (Flutter API backend + Next.js admin dashboard + Postgres)
+#
+# TWO public domains (configure in Dokploy → Environment or change the defaults below):
+#   DASHBOARD_DOMAIN  -> https://settle.kodevio.com       (Next.js admin dashboard)
+#   BACKEND_DOMAIN    -> https://settlebackend.kodevio.com (Django API + /admin/)
+#
+# Traefik (already running in Dokploy) handles HTTPS/Let's Encrypt + load balancing.
+# Postgres is INTERNAL ONLY (no Traefik labels).
+# Volumes postgres_data / media_data / staticfiles_data survive redeploys.
+#
+# Required env vars in Dokploy (compose service → Environment):
+#   SECRET_KEY=<long random string>
+#   POSTGRES_PASSWORD=<strong db password>
+#   ALLOWED_HOSTS=<backend-domain>,<dashboard-domain>,localhost,127.0.0.1,backend
+#   CORS_ALLOWED_ORIGINS=https://<dashboard-domain>
+#   CSRF_TRUSTED_ORIGINS=https://<dashboard-domain>,https://<backend-domain>
+#   DJANGO_SUPERUSER_EMAIL=<admin email>
+#   DJANGO_SUPERUSER_PASSWORD=<strong admin password>
+#   EMAIL_HOST / EMAIL_PORT / EMAIL_HOST_USER / EMAIL_HOST_PASSWORD / DEFAULT_FROM_EMAIL
+#
+# Optional domain overrides (defaults shown):
+#   BACKEND_DOMAIN=settlebackend.kodevio.com
+#   DASHBOARD_DOMAIN=settle.kodevio.com
+#
+# Before deploying:
+#   1. DNS A records for both domains pointing to your server IP.
+#   2. Push this repo.
+#   3. Deploy this file as a "Docker Compose" service in Dokploy.
+#   4. NEVER delete postgres_data / media_data / staticfiles_data unless you intend to wipe data.
 
+services:
   db:
     image: postgres:16-alpine
-    container_name: settle_db
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-settle}
       POSTGRES_USER: ${POSTGRES_USER:-settle}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-settle}
-    ports:
-      - "${DB_PORT:-5433}:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Dokploy environment}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    restart: unless-stopped
+    networks:
+      - backend-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-settle} -d ${POSTGRES_DB:-settle}"]
-      interval: 3s
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 20s
+
+  # One-shot: migrations + baseline seed + collectstatic. Runs before backend starts.
+  migrate:
+    build:
+      context: ./settle_backend
+      dockerfile: Dockerfile
+    restart: "no"
+    environment:
+      DB_ENGINE: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-settle}
+      POSTGRES_USER: ${POSTGRES_USER:-settle}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Dokploy environment}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in Dokploy environment}
+      DJANGO_DEBUG: "0"
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-settlebackend.kodevio.com,settle.kodevio.com,localhost,127.0.0.1,backend}
+      CORS_ALLOW_ALL_ORIGINS: "0"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://settle.kodevio.com}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-https://settle.kodevio.com,https://settlebackend.kodevio.com}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL:-admin@settle.ca}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-SettleAdmin2026!}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.smtp.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-1}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-reply@settle.app}
+      ALLOW_UNVERIFIED_SOCIAL: "0"
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             python manage.py seed_settle --if-empty"
+    volumes:
+      - staticfiles_data:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+  backend:
+    build:
+      context: ./settle_backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 40s
+    environment:
+      SKIP_BOOTSTRAP: "1"
+      DB_ENGINE: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-settle}
+      POSTGRES_USER: ${POSTGRES_USER:-settle}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Dokploy environment}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in Dokploy environment}
+      DJANGO_DEBUG: "0"
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-settlebackend.kodevio.com,settle.kodevio.com,localhost,127.0.0.1,backend}
+      CORS_ALLOW_ALL_ORIGINS: "0"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://settle.kodevio.com}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-https://settle.kodevio.com,https://settlebackend.kodevio.com}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL:-admin@settle.ca}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-SettleAdmin2026!}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.smtp.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-1}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-reply@settle.app}
+      ALLOW_UNVERIFIED_SOCIAL: "0"
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-3}
+    command: >
+      gunicorn config.wsgi:application
+      --bind 0.0.0.0:8000
+      --workers ${GUNICORN_WORKERS:-3}
+      --timeout 120
+      --access-logfile -
+      --error-logfile -
+    volumes:
+      - media_data:/app/media
+      - staticfiles_data:/app/staticfiles
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/api/health/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - backend-net
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+
+      # HTTPS router → BACKEND_DOMAIN (API + Django admin)
+      - "traefik.http.routers.settle-backend.rule=Host(`${BACKEND_DOMAIN:-settlebackend.kodevio.com}`)"
+      - traefik.http.routers.settle-backend.entrypoints=websecure
+      - traefik.http.routers.settle-backend.tls.certResolver=letsencrypt
+      - traefik.http.routers.settle-backend.service=settle-backend
+
+      # HTTP → HTTPS redirect (unique middleware name per stack)
+      - "traefik.http.routers.settle-backend-http.rule=Host(`${BACKEND_DOMAIN:-settlebackend.kodevio.com}`)"
+      - traefik.http.routers.settle-backend-http.entrypoints=web
+      - traefik.http.routers.settle-backend-http.middlewares=settle-backend-https
+      - traefik.http.middlewares.settle-backend-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.settle-backend-https.redirectscheme.permanent=true
+
+      # Backend port + health-checked load balancing
+      - traefik.http.services.settle-backend.loadbalancer.server.port=8000
+      - traefik.http.services.settle-backend.loadbalancer.healthcheck.path=/api/health/
+      - traefik.http.services.settle-backend.loadbalancer.healthcheck.interval=15s
+      - traefik.http.services.settle-backend.loadbalancer.healthcheck.timeout=5s
 
   dashboard:
-    build: ./settle_dashboard
-    container_name: settle_dashboard
-    ports:
-      - "${DASHBOARD_PORT:-3000}:3000"
-    environment:
-      - NODE_ENV=production
-      - INTERNAL_BACKEND_URL=http://web:8000
-    depends_on:
-      - web
+    build:
+      context: ./settle_dashboard
+      dockerfile: Dockerfile
     restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      NODE_ENV: production
+      INTERNAL_BACKEND_URL: http://backend:8000
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - "CMD"
+        - "node"
+        - "-e"
+        - "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - backend-net
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+
+      # HTTPS router → DASHBOARD_DOMAIN
+      - "traefik.http.routers.settle-dashboard.rule=Host(`${DASHBOARD_DOMAIN:-settle.kodevio.com}`)"
+      - traefik.http.routers.settle-dashboard.entrypoints=websecure
+      - traefik.http.routers.settle-dashboard.tls.certResolver=letsencrypt
+      - traefik.http.routers.settle-dashboard.service=settle-dashboard
+
+      # HTTP → HTTPS redirect
+      - "traefik.http.routers.settle-dashboard-http.rule=Host(`${DASHBOARD_DOMAIN:-settle.kodevio.com}`)"
+      - traefik.http.routers.settle-dashboard-http.entrypoints=web
+      - traefik.http.routers.settle-dashboard-http.middlewares=settle-dashboard-https
+      - traefik.http.middlewares.settle-dashboard-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.settle-dashboard-https.redirectscheme.permanent=true
+
+      # Dashboard port + health-checked load balancing
+      - traefik.http.services.settle-dashboard.loadbalancer.server.port=3000
+      - traefik.http.services.settle-dashboard.loadbalancer.healthcheck.path=/api/health
+      - traefik.http.services.settle-dashboard.loadbalancer.healthcheck.interval=15s
+      - traefik.http.services.settle-dashboard.loadbalancer.healthcheck.timeout=5s
 
 volumes:
   postgres_data:
-  static_volume:
-  media_volume:
+  media_data:
+  staticfiles_data:
+
+networks:
+  backend-net:
+  dokploy-network:
+    external: true
