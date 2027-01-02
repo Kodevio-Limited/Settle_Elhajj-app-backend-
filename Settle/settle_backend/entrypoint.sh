@@ -35,6 +35,7 @@ if [ "${SKIP_BOOTSTRAP:-0}" != "1" ]; then
         python manage.py collectstatic --noinput || echo "Static collection completed."
         echo "🌱 Ensuring baseline content and dashboard admin exist..."
         python manage.py seed_settle --if-empty || echo "Seed step skipped (will retry on next start)."
+        python manage.py sync_content || true
     fi
 fi
 

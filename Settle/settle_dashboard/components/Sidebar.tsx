@@ -18,6 +18,10 @@ import {
   BookOpen,
   LogOut,
   CalendarDays,
+  BarChart3,
+  Languages,
+  SlidersHorizontal,
+  Settings2,
 } from 'lucide-react';
 import { adminLogout, getStoredUser } from '@/lib/api';
 
@@ -54,6 +58,7 @@ export const Sidebar: React.FC = () => {
         { title: 'Content Library', href: '/tasks', icon: <FolderOpen size={19} /> },
         { title: 'Locations & Services', href: '/locations', icon: <MapPin size={19} /> },
         { title: 'Guides, Events & Passes', href: '/guides', icon: <CalendarDays size={19} /> },
+        { title: 'Translations', href: '/translations', icon: <Languages size={19} /> },
         { title: 'Partners & sponsors', href: '/partners', icon: <Handshake size={19} /> },
         { title: 'Career Pathways', href: '/pathways', icon: <Compass size={19} /> },
       ],
@@ -61,6 +66,9 @@ export const Sidebar: React.FC = () => {
     {
       title: 'INSIGHTS',
       items: [
+        { title: 'Rules Builder', href: '/rules', icon: <SlidersHorizontal size={19} /> },
+        { title: 'Analytics', href: '/analytics', icon: <BarChart3 size={19} /> },
+        { title: 'App Settings', href: '/settings', icon: <Settings2 size={19} /> },
         { title: 'Admin Guide', href: '/guide', icon: <BookOpen size={19} /> },
         { title: 'Audit & Settings', href: '/audit', icon: <Settings size={19} /> },
         { title: 'Help & support', href: '/reports', icon: <HelpCircle size={19} /> },

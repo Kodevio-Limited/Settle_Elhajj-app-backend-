@@ -202,4 +202,26 @@ export const api = {
   getSources: () => fetchApi<any[]>('/ops/sources/'),
   getAuditLogs: () => fetchApi<any[]>('/ops/audit/'),
   getProvinces: () => fetchApi<any[]>('/provinces/'),
+  getUserDetail: (id: string) => fetchApi<any>(`/users/${id}/`),
+  getAnalytics: () => fetchApi<any>('/dashboard/analytics/'),
+  getTranslations: (params?: { lang?: string; entity_type?: string }) => {
+    const qp = new URLSearchParams();
+    if (params?.lang) qp.set('lang', params.lang);
+    if (params?.entity_type) qp.set('entity_type', params.entity_type);
+    const qs = qp.toString();
+    return fetchApi<any[]>(`/translations/${qs ? `?${qs}` : ''}`);
+  },
+  getTranslationEntities: () => fetchApi<any>('/translations/entities/'),
+  createTranslation: (data: any) => fetchApi<any>('/translations/', { method: 'POST', body: JSON.stringify(data) }),
+  updateTranslation: (id: number, data: any) => fetchApi<any>(`/translations/${id}/`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteTranslation: (id: number) => fetchApi<any>(`/translations/${id}/`, { method: 'DELETE' }),
+  getRules: () => fetchApi<any[]>('/rules/'),
+  updateRule: (taskId: string, data: any) => fetchApi<any>(`/rules/${taskId}/`, { method: 'PATCH', body: JSON.stringify(data) }),
+  testRules: (data: any) => fetchApi<any>('/rules/test/', { method: 'POST', body: JSON.stringify(data) }),
+  getSettings: () => fetchApi<{ settings: Record<string, any> }>('/ops/settings/'),
+  saveSettings: (settings: Record<string, any>) => fetchApi<any>('/ops/settings/', { method: 'PATCH', body: JSON.stringify({ settings }) }),
+  getNotices: () => fetchApi<any[]>('/ops/notices/'),
+  createNotice: (data: any) => fetchApi<any>('/ops/notices/', { method: 'POST', body: JSON.stringify(data) }),
+  deleteNotice: (id: string) => fetchApi<any>(`/ops/notices/${id}/`, { method: 'DELETE' }),
+  checkSources: () => fetchApi<any>('/ops/sources/check/', { method: 'POST' }),
 };

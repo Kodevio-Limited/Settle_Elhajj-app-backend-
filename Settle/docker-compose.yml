@@ -79,7 +79,8 @@ services:
     command: >
       sh -c "python manage.py migrate --noinput &&
              python manage.py collectstatic --noinput &&
-             python manage.py seed_settle --if-empty"
+             python manage.py seed_settle --if-empty &&
+             python manage.py sync_content"
     volumes:
       - staticfiles_data:/app/staticfiles
     depends_on:
@@ -166,6 +167,40 @@ services:
       - "traefik.http.services.settle-backend.loadbalancer.healthcheck.hostname=${BACKEND_DOMAIN:-settlebackend.kodevio.com}"
       - traefik.http.services.settle-backend.loadbalancer.healthcheck.interval=15s
       - traefik.http.services.settle-backend.loadbalancer.healthcheck.timeout=5s
+
+
+  worker:
+    build:
+      context: ./settle_backend
+      dockerfile: Dockerfile
+    entrypoint: ["/bin/sh", "-c"]
+    command: "while true; do python manage.py send_reminders || true; sleep 60; done"
+    restart: unless-stopped
+    environment:
+      DB_ENGINE: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-settle}
+      POSTGRES_USER: ${POSTGRES_USER:-settle}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Dokploy environment}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in Dokploy environment}
+      DJANGO_DEBUG: "0"
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-settlebackend.kodevio.com,settle.kodevio.com,localhost,127.0.0.1,settle-backend,backend}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:?Set DJANGO_SUPERUSER_PASSWORD in Dokploy environment}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.smtp.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-1}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-reply@settle.app}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    networks:
+      - backend-net
 
   settle-dashboard:
     build:

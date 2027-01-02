@@ -155,3 +155,17 @@ def parse_date(value):
             return datetime.strptime(str(value)[:10], "%Y-%m-%d").date()
         except Exception:
             return None
+
+
+def tr_value(entity_type, entity_id, field, default, lang):
+    """Return translated value for (entity, field, lang) or fallback default."""
+    if not lang or str(lang).lower() in ("en", "en-us", "en-ca") or default in (None, ""):
+        return default
+    try:
+        from apps.core.models import Translation
+        val = Translation.objects.filter(
+            entity_type=entity_type, entity_id=entity_id, field=field, lang=str(lang).lower()[:5]
+        ).values_list("value", flat=True).first()
+        return val if val not in (None, "") else default
+    except Exception:
+        return default

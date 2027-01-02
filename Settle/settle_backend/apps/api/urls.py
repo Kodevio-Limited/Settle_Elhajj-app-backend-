@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, auth_views, public_views, plan_views
+from . import views, auth_views, public_views, plan_views, extra_views
 
 urlpatterns = [
     # ---- Auth & account ----
@@ -27,6 +27,9 @@ urlpatterns = [
     path("public/guides/", public_views.public_guides, name="api_public_guides"),
     path("public/guides/<slug:key>/", public_views.public_guide_detail, name="api_public_guide_detail"),
     path("public/layout/<slug:key>/", public_views.screen_layout, name="api_public_layout"),
+    path("public/translations/", public_views.public_translations, name="api_public_translations"),
+    path("public/settings/", extra_views.public_settings, name="api_public_settings"),
+    path("public/offers/<slug:key>/click/", public_views.offer_click, name="api_offer_click"),
     path("content/version/", public_views.content_version, name="api_content_version"),
     path("search/", public_views.search, name="api_search"),
 
@@ -45,13 +48,28 @@ urlpatterns = [
     path("plan/saved/<uuid:saved_id>/", plan_views.saved_detail, name="api_plan_saved_detail"),
     path("plan/recalculate/", plan_views.recalculate_api, name="api_plan_recalculate"),
     path("plan/changes/", plan_views.plan_changes, name="api_plan_changes"),
+    path("plan/notices/<uuid:notice_id>/seen/", plan_views.plan_notice_seen, name="api_plan_notice_seen"),
     path("account/export/", plan_views.account_export, name="api_account_export"),
+    path("account/export/pdf/", plan_views.account_export_pdf, name="api_account_export_pdf"),
     path("account/pause/", plan_views.account_pause, name="api_account_pause"),
     path("account/delete/", plan_views.account_delete, name="api_account_delete"),
 
     # ---- Admin dashboard endpoints (require admin token) ----
     path("dashboard/stats/", views.dashboard_stats, name="api_dashboard_stats"),
     path("dashboard/search/", views.dashboard_search, name="api_dashboard_search"),
+    path("dashboard/analytics/", extra_views.analytics_api, name="api_dashboard_analytics"),
+
+    # Translations, rules builder, settings, notices
+    path("translations/", extra_views.translations_api, name="api_translations"),
+    path("translations/entities/", extra_views.translations_entities, name="api_translation_entities"),
+    path("translations/<int:pk>/", extra_views.translation_detail, name="api_translation_detail"),
+    path("rules/", extra_views.rules_api, name="api_rules"),
+    path("rules/test/", extra_views.rules_test, name="api_rules_test"),
+    path("rules/<uuid:task_id>/", extra_views.rule_detail, name="api_rule_detail"),
+    path("ops/settings/", extra_views.settings_api, name="api_ops_settings"),
+    path("ops/notices/", extra_views.notices_api, name="api_ops_notices"),
+    path("ops/notices/<uuid:notice_id>/", extra_views.notice_detail, name="api_ops_notice_detail"),
+    path("ops/sources/check/", extra_views.sources_check, name="api_ops_sources_check"),
 
     # Stages
     path("stages/", views.stages_api, name="api_stages"),

@@ -5,19 +5,25 @@ import { Header } from '@/components/Header';
 import { StatusBadge } from '@/components/StatusBadge';
 import { api } from '@/lib/api';
 import { ContentReportItem, OfficialSource } from '@/lib/types';
-import { AlertCircle, ShieldCheck, CheckCircle2, ExternalLink, RefreshCw } from 'lucide-react';
+import { AlertCircle, ShieldCheck, CheckCircle2, ExternalLink, RefreshCw, Plus, Trash2 } from 'lucide-react';
 
 export default function ReportsPage() {
   const [reports, setReports] = useState<ContentReportItem[]>([]);
   const [sources, setSources] = useState<OfficialSource[]>([]);
   const [loading, setLoading] = useState(true);
+  const [notices, setNotices] = useState<any[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [checkOutput, setCheckOutput] = useState<string | null>(null);
+  const [noticeTaskKey, setNoticeTaskKey] = useState('');
+  const [noticeSummary, setNoticeSummary] = useState('');
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const [rRes, sRes] = await Promise.all([api.getReports(), api.getSources()]);
+      const [rRes, sRes, nRes] = await Promise.all([api.getReports(), api.getSources(), api.getNotices()]);
       setReports(rRes);
       setSources(sRes);
+      setNotices(Array.isArray(nRes) ? nRes : []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -29,6 +35,30 @@ export default function ReportsPage() {
     loadData();
   }, []);
 
+  const handleCheckSources = async () => {
+    setChecking(true); setCheckOutput(null);
+    try {
+      const res = await api.checkSources();
+      setCheckOutput(res?.output || 'Source check completed.');
+      const [rRes, sRes, nRes] = await Promise.all([api.getReports(), api.getSources(), api.getNotices()]);
+      setReports(rRes); setSources(sRes); setNotices(Array.isArray(nRes) ? nRes : []);
+    } catch (err: any) { alert(err?.message || 'Source check failed'); }
+    finally { setChecking(false); }
+  };
+  const createNotice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!noticeTaskKey.trim() || !noticeSummary.trim()) return;
+    try {
+      await api.createNotice({ task_key: noticeTaskKey.trim(), summary: noticeSummary.trim() });
+      setNoticeTaskKey(''); setNoticeSummary('');
+      const nRes = await api.getNotices(); setNotices(Array.isArray(nRes) ? nRes : []);
+    } catch (err: any) { alert(err?.message || 'Failed to create notice'); }
+  };
+  const deleteNotice = async (id: string) => {
+    if (!confirm('Delete this content-updated notice?')) return;
+    try { await api.deleteNotice(id); const nRes = await api.getNotices(); setNotices(Array.isArray(nRes) ? nRes : []); }
+    catch (err: any) { alert(err?.message || 'Failed to delete notice'); }
+  };
   const handleResolve = async (id: string, status: string) => {
     try {
       await api.updateReportStatus(id, status);
@@ -108,14 +138,21 @@ export default function ReportsPage() {
 
         {/* Official Sources Monitor */}
         <div className="space-y-4">
-          <div>
-            <h3 className="text-lg font-bold text-[#123332] font-display">
-              Official Government Sources ({sources.length})
-            </h3>
-            <p className="text-xs text-[#5A5F6B]">
-              IRCC, CRA, Service Canada, Provincial colleges. Source monitor compares SHA-256 content hashes to detect changes.
-            </p>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-bold text-[#123332] font-display">
+                Official Government Sources ({sources.length})
+              </h3>
+              <p className="text-xs text-[#5A5F6B]">
+                IRCC, CRA, Service Canada, Provincial colleges. Source monitor compares SHA-256 content hashes to detect changes.
+              </p>
+            </div>
+            <button onClick={handleCheckSources} disabled={checking}
+              className="px-4 py-2 bg-[#123332] text-white rounded-lg text-xs font-semibold whitespace-nowrap disabled:opacity-60">
+              {checking ? 'Checking sources…' : 'Check sources now'}
+            </button>
           </div>
+          {checkOutput && <pre className="text-[11px] bg-[#F9FAFB] border rounded-xl p-3 max-h-40 overflow-auto whitespace-pre-wrap">{checkOutput}</pre>}
 
           <div className="bg-white rounded-2xl border border-[#DEDEE2] shadow-sm overflow-hidden">
             <table className="w-full text-left text-sm">
@@ -159,6 +196,33 @@ export default function ReportsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+
+        {/* Content-updated notices */}
+        <div className="space-y-4">
+          <div>
+            <h3 className="text-lg font-bold text-[#123332] font-display">Content-updated notices ({notices.length})</h3>
+            <p className="text-xs text-[#5A5F6B]">Shown to users whose plan includes the task (screen 5.8).</p>
+          </div>
+          <form onSubmit={createNotice} className="bg-white rounded-2xl border p-5 grid grid-cols-1 md:grid-cols-[180px_1fr_auto] gap-3 items-end text-xs">
+            <div><label className="block font-semibold mb-1">Task key</label>
+              <input value={noticeTaskKey} onChange={(e) => setNoticeTaskKey(e.target.value)} placeholder="e.g. sin" required
+                className="w-full px-3 py-2 border rounded-lg" /></div>
+            <div><label className="block font-semibold mb-1">Notice message</label>
+              <input value={noticeSummary} onChange={(e) => setNoticeSummary(e.target.value)} placeholder="What changed?" required
+                className="w-full px-3 py-2 border rounded-lg" /></div>
+            <button type="submit" className="flex items-center gap-1 px-4 py-2 bg-[#123332] text-white rounded-lg font-semibold"><Plus size={14} /> Add notice</button>
+          </form>
+          <div className="bg-white rounded-2xl border divide-y">
+            {notices.length === 0 ? <div className="p-6 text-center text-xs text-[#8A8F98]">No content-updated notices yet.</div> :
+              notices.map((n) => (
+                <div key={n.id} className="p-4 flex items-center justify-between gap-3 text-xs">
+                  <div><div className="font-semibold text-[#123332]">{n.task_title} <span className="font-mono text-[11px] text-[#5A5F6B]">({n.task_key})</span></div>
+                    <div className="text-[#5A5F6B] mt-0.5">{n.summary}</div></div>
+                  <button onClick={() => deleteNotice(n.id)} className="p-1.5 text-[#A82227]" title="Delete notice"><Trash2 size={14} /></button>
+                </div>
+              ))}
           </div>
         </div>
       </main>

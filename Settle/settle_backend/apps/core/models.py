@@ -66,3 +66,14 @@ class Translation(models.Model):
 
     class Meta:
         unique_together = [("entity_type", "entity_id", "field", "lang")]
+
+
+
+class AppSetting(models.Model):
+    """Simple server-side app configuration / feature flags managed in dashboard."""
+    key = models.CharField(max_length=60, primary_key=True)
+    value = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.key

@@ -135,3 +135,104 @@ class UatRegressionTests(APITestCase):
         self.assertEqual(self.client.post("/api/v1/account/delete/", {}, format="json").status_code, 200)
         after = AuditLog.objects.filter(entity_type="user", action="delete").count()
         self.assertEqual(after, before + 1)
+
+
+class Phase3FeatureTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.province = Province.objects.create(code="ON", name="Ontario")
+        cls.city = City.objects.create(province=cls.province, name="Toronto", lat=43.65, lng=-79.38)
+        cls.stage = Stage.objects.create(key="status", title="Status", sort_order=1, status=ContentStatus.PUBLISHED)
+        cls.task = Task.objects.create(key="sin", title="SIN", summary="Service Canada", stage=cls.stage,
+                                       status=ContentStatus.PUBLISHED)
+        cls.super = User.objects.create_user(username="super@test.ca", email="super@test.ca",
+                                              password="StrongPass123", admin_role="super_admin",
+                                              is_staff=True, is_superuser=True)
+
+    def login(self):
+        from rest_framework.authtoken.models import Token
+        token, _ = Token.objects.get_or_create(user=self.super)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+    def test_translation_crud_and_public_overlay(self):
+        self.login()
+        r = self.client.post("/api/v1/translations/", {
+            "entity_type": "task", "entity_id": str(self.task.id), "field": "title", "lang": "fr", "value": "NAS"
+        }, format="json")
+        self.assertEqual(r.status_code, 201)
+        tr_id = r.data["id"]
+        # public overlay
+        pub = self.client.get("/api/v1/tasks/sin/?lang=fr")
+        self.assertEqual(pub.data["title"], "NAS")
+        # fallback English
+        en = self.client.get("/api/v1/tasks/sin/?lang=en")
+        self.assertEqual(en.data["title"], "SIN")
+        # public translations bundle
+        bundle = self.client.get("/api/v1/public/translations/?lang=fr")
+        self.assertEqual(bundle.status_code, 200)
+        self.assertTrue(any(t["value"] == "NAS" for t in bundle.data["translations"]))
+        # admin list/update/delete
+        self.assertEqual(self.client.get("/api/v1/translations/?lang=fr").status_code, 200)
+        self.assertEqual(self.client.patch(f"/api/v1/translations/{tr_id}/", {"value": "NAS2"}, format="json").status_code, 200)
+        self.assertEqual(self.client.delete(f"/api/v1/translations/{tr_id}/").status_code, 200)
+
+    def test_pdf_export_readable(self):
+        self.login()
+        r = self.client.get("/api/v1/account/export/pdf/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertTrue(r.content.startswith(b"%PDF-1.4"))
+        self.assertIn(b"SETTLE - MY DATA EXPORT", r.content)
+
+    def test_rules_builder_and_plan_test(self):
+        self.login()
+        r = self.client.get("/api/v1/rules/")
+        self.assertEqual(r.status_code, 200)
+        upd = self.client.patch(f"/api/v1/rules/{self.task.id}/", {
+            "rule": {"all": [{"field": "household.move_stage", "op": "eq", "value": "approved"}]},
+            "applies_to": "adult", "why": ["QA why"]}, format="json")
+        self.assertEqual(upd.status_code, 200)
+        self.assertEqual(upd.data["applies_to"], "adult")
+        test = self.client.post("/api/v1/rules/test/", {"province": "ON", "move_stage": "approved",
+                                                        "members": [{"role": "adult", "flags": {}}]}, format="json")
+        self.assertEqual(test.status_code, 200)
+        self.assertTrue(any(t["key"] == "sin" for t in test.data["tasks"]))
+        test2 = self.client.post("/api/v1/rules/test/", {"province": "ON", "move_stage": "arrived",
+                                                         "members": [{"role": "adult", "flags": {}}]}, format="json")
+        self.assertFalse(any(t["key"] == "sin" for t in test2.data["tasks"]))
+
+    def test_analytics_settings_notices_and_user_detail(self):
+        self.login()
+        a = self.client.get("/api/v1/dashboard/analytics/")
+        self.assertEqual(a.status_code, 200)
+        self.assertIn("users", a.data)
+        s = self.client.patch("/api/v1/ops/settings/", {"settings": {"maintenance_mode": False, "min_supported_version": "1.0.0"}}, format="json")
+        self.assertEqual(s.status_code, 200)
+        pub = self.client.get("/api/v1/public/settings/")
+        self.assertEqual(pub.data["settings"]["maintenance_mode"], False)
+        n = self.client.post("/api/v1/ops/notices/", {"task_key": "sin", "summary": "Steps changed"}, format="json")
+        self.assertEqual(n.status_code, 201)
+        lst = self.client.get("/api/v1/ops/notices/")
+        self.assertTrue(any(x["summary"] == "Steps changed" for x in lst.data))
+        ud = self.client.get(f"/api/v1/users/{self.super.id}/")
+        self.assertEqual(ud.status_code, 200)
+        self.assertIn("household", ud.data)
+        self.assertIn("plan_summary", ud.data)
+        # offer click counter
+        from apps.partners.models import Partner, Offer
+        p = Partner.objects.create(name="QA Partner", active=True)
+        o = Offer.objects.create(key="qa-offer", partner=p, title="QA Offer", status="published")
+        clk = self.client.post(f"/api/v1/public/offers/{o.key}/click/", {}, format="json")
+        self.assertEqual(clk.status_code, 200)
+        self.assertEqual(clk.data["clicks"], 1)
+
+    def test_sync_content_adds_peng_and_sources(self):
+        from django.core.management import call_command
+        from apps.pathways.models import Pathway
+        from apps.content.models import OfficialSource
+        src = OfficialSource.objects.create(key="src1", publisher="Canada.ca", title="SIN")
+        call_command("sync_content", stdout=open("/dev/null", "w"))
+        src.refresh_from_db()
+        self.assertTrue(src.url.startswith("https://"))
+        self.assertIsNotNone(src.last_verified)
+        self.assertTrue(Pathway.objects.filter(profession__key="professional-engineer").exists())

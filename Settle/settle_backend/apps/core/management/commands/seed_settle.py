@@ -18,6 +18,7 @@ from django.utils.text import slugify
 from django.contrib.auth import get_user_model
 from apps.content.models import BlockType, ChecklistItem, ContentBlock, Guide, OfficialSource, Stage, Task, TaskDependency
 from apps.core.models import City, Province
+from apps.core.source_urls import default_last_verified, official_url
 from apps.layout.models import Collection, CollectionItem, LayoutSection, Screen
 from apps.partners.models import Offer, Partner
 from apps.pathways.models import Pathway, Profession, Regulator
@@ -81,8 +82,19 @@ def src(d):
     if not d or not (d.get("publisher") or d.get("title")):
         return None
     key = slugify(f"{d.get('publisher', '')}-{d.get('title', '')}")[:190] or "source"
-    obj, _ = OfficialSource.objects.update_or_create(
-        key=key, defaults={"publisher": d.get("publisher", "")[:120], "title": d.get("title", "")[:200]})
+    publisher = d.get("publisher", "")[:120]
+    title = d.get("title", "")[:200]
+    obj, created = OfficialSource.objects.update_or_create(
+        key=key, defaults={"publisher": publisher, "title": title})
+    changed = []
+    if not obj.url:
+        obj.url = official_url(publisher, title)
+        changed.append("url")
+    if not obj.last_verified:
+        obj.last_verified = default_last_verified()
+        changed.append("last_verified")
+    if changed:
+        obj.save(update_fields=changed)
     return obj
 
 

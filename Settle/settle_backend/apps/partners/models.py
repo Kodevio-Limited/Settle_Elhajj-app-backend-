@@ -25,3 +25,10 @@ class Offer(Publishable):
     ends_at = models.DateField(null=True, blank=True)
     design_screen = models.CharField(max_length=60, blank=True)
     blocks = GenericRelation(ContentBlock, content_type_field="owner_ct", object_id_field="owner_id")
+
+
+
+class OfferClick(models.Model):
+    """Privacy-safe aggregate click count per offer (no user, IP or tracking link)."""
+    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, related_name="clicks")
+    created_at = models.DateTimeField(auto_now_add=True)

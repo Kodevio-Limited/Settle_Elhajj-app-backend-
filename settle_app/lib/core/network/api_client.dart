@@ -80,6 +80,18 @@ class ApiClient {
     }
   }
 
+  Future<List<int>> getBytes(String path) async {
+    try {
+      final res = await _dio.get<List<int>>(
+        path,
+        options: Options(headers: _authHeaders, responseType: ResponseType.bytes),
+      );
+      return res.data ?? const <int>[];
+    } on DioException catch (e) {
+      _throwFor(e);
+    }
+  }
+
   Future<dynamic> delete(String path) async {
     try {
       final res = await _dio.delete(path, options: Options(headers: _authHeaders));

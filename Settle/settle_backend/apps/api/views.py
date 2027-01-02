@@ -23,7 +23,7 @@ from apps.pathways.models import Pathway, Profession, Regulator
 from apps.places.models import Event, FreePass, Place, PlaceCategory
 from apps.planner.models import ChecklistTick, MemberTask, Reminder, SavedItem
 from apps.planner.rules import tasks_for_province
-from .helpers import IsDashboardAdmin, blocks_for, log_admin, parse_date, source_dict
+from .helpers import IsDashboardAdmin, blocks_for, household_dict, latest_household, log_admin, parse_date, source_dict, tr_value
 
 User = get_user_model()
 PUBLISHED = ContentStatus.PUBLISHED
@@ -44,6 +44,7 @@ def _km(a_lat, a_lng, b_lat, b_lng):
 def journey(request):
     """Journey screen: every published stage with its tasks for the user's province."""
     province = request.query_params.get("province", "ON")
+    lang = request.query_params.get("lang") or ""
     tasks = tasks_for_province(province)
     out = []
     for s in Stage.objects.filter(status=PUBLISHED).order_by("sort_order"):
@@ -51,13 +52,15 @@ def journey(request):
         out.append({
             "id": str(s.id),
             "key": s.key,
-            "title": s.title,
-            "description": s.description,
+            "title": tr_value("stage", s.id, "title", s.title, lang),
+            "description": tr_value("stage", s.id, "description", s.description, lang),
             "stream": s.stream,
             "icon": s.icon,
             "sort_order": s.sort_order,
             "tasks": [{
-                "id": str(t.id), "key": t.key, "title": t.title, "summary": t.summary,
+                "id": str(t.id), "key": t.key,
+                "title": tr_value("task", t.id, "title", t.title, lang),
+                "summary": tr_value("task", t.id, "summary", t.summary, lang),
                 "design_screen": t.design_screen,
                 "location_mode": t.location_mode, "applies_to": t.applies_to,
                 "why": t.why_reasons,
@@ -73,6 +76,7 @@ def journey(request):
 def task_detail(request, key):
     """Task screen: same template for every task; blocks decide what shows."""
     province = request.query_params.get("province", "ON")
+    lang = request.query_params.get("lang") or ""
     task = next((t for t in tasks_for_province(province) if t.key == key), None)
     if not task:
         raise NotFound("Task not found")
@@ -93,8 +97,8 @@ def task_detail(request, key):
     return Response({
         "id": str(task.id),
         "key": task.key,
-        "title": task.title,
-        "summary": task.summary,
+        "title": tr_value("task", task.id, "title", task.title, lang),
+        "summary": tr_value("task", task.id, "summary", task.summary, lang),
         "stage": task.stage.key if task.stage else None,
         "stage_title": task.stage.title if task.stage else None,
         "province_code": task.province or "All",
@@ -107,7 +111,8 @@ def task_detail(request, key):
         "requires": list(TaskDependency.objects.filter(task=task).values_list("requires__key", flat=True)),
         "blocks": blocks,
         "nearby": nearby,
-        "checklist": [{"id": str(c.id), "text": c.text, "per_person": c.per_person, "sort_order": c.sort_order} for c in task.checklist.order_by("sort_order")],
+        "checklist": [{"id": str(c.id), "text": tr_value("checklist_item", c.id, "text", c.text, lang),
+                       "per_person": c.per_person, "sort_order": c.sort_order} for c in task.checklist.order_by("sort_order")],
         "official_source": source_dict(task.source),
     })
 
@@ -1008,12 +1013,29 @@ def user_detail_api(request, user_id):
     if not u:
         raise NotFound("User not found")
     if request.method == "GET":
+        household = latest_household(u)
+        plan_summary = None
+        household_data = None
+        if household:
+            try:
+                from .plan_views import _plan_payload
+                payload = _plan_payload(household)
+                household_data = payload.get("household")
+                plan_summary = {"members": payload.get("members"), "summary": payload.get("summary"),
+                                "today": payload.get("today")}
+            except Exception:
+                from .helpers import household_dict as _hd
+                household_data = _hd(household)
         return Response({
             "id": str(u.id),
             "email": u.email,
             "username": u.username,
             "admin_role": u.admin_role,
             "is_active": u.is_active,
+            "date_joined": u.date_joined.isoformat() if u.date_joined else None,
+            "paused": u.paused,
+            "household": household_data,
+            "plan_summary": plan_summary,
         })
     elif request.method == "PATCH":
         d = request.data

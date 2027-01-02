@@ -11,17 +11,19 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from django.http import HttpResponse
 
 from apps.accounts.models import AuthIdentity, Device
 from apps.content.models import ChecklistItem, Task, TaskDependency
 from apps.core.models import City, ContentStatus, Province
 from apps.households.models import Household, HouseholdMember
-from apps.ops.models import AuditLog, DeletionJob, ExportJob
+from apps.ops.models import AuditLog, ContentUpdateNotice, DeletionJob, ExportJob
 from apps.partners.models import Offer
 from apps.places.models import Event, FreePass, Place
 from apps.planner.models import (ChecklistTick, MemberTask, PlanChange, Reminder, SavedItem)
 from apps.planner.rules import generate_plan, recalculate_plan, tasks_for_province
 from .helpers import household_dict, latest_household, log_admin
+from .pdf import build_export_pdf
 
 PROVINCE_NAMES = {
     "ontario": "ON", "on": "ON", "british columbia": "BC", "bc": "BC",
@@ -245,6 +247,14 @@ def _plan_task_entry(task, household, member_tasks):
             "why": mt.why or task.why_reasons,
             "notice_id": str(mt.seen_notice_id) if mt.seen_notice_id else None,
         })
+    notice_payload = None
+    notice = ContentUpdateNotice.objects.filter(task=task).order_by("-created_at").first()
+    if notice and (not member_tasks or any(mt.seen_notice_id != notice.id for mt in member_tasks)):
+        notice_payload = {
+            "id": str(notice.id),
+            "summary": notice.summary,
+            "created_at": notice.created_at.isoformat(),
+        }
     if not member_tasks:
         aggregate = "none"
     elif all_done:
@@ -271,6 +281,7 @@ def _plan_task_entry(task, household, member_tasks):
         "requires": req_keys,
         "state": aggregate,
         "done": aggregate == "done",
+        "notice": notice_payload,
         "members": entries,
     }
 
@@ -830,7 +841,35 @@ def account_export(request):
     payload = _export_payload(request.user, household)
     job = ExportJob.objects.create(user=request.user, status="done", file_url="inline://json")
     return Response({"id": str(job.id), "status": job.status, "format": "json",
+                     "formats": ["json", "pdf"], "pdf_endpoint": "/api/v1/account/export/pdf/",
                      "created_at": job.created_at.isoformat(), "data": payload})
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def account_export_pdf(request):
+    """Readable PDF export of the user's data (plus JSON endpoints remain available)."""
+    household = latest_household(request.user)
+    payload = _export_payload(request.user, household)
+    pdf_bytes = build_export_pdf(payload)
+    ExportJob.objects.create(user=request.user, status="done", file_url="inline://pdf")
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="settle-data-export.pdf"'
+    response["Content-Length"] = str(len(pdf_bytes))
+    return response
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def plan_notice_seen(request, notice_id):
+    user, household, _ = _require_household(request)
+    if user is None or household is None:
+        return Response({"detail": "Sign in to update notices."}, status=status.HTTP_401_UNAUTHORIZED)
+    notice = ContentUpdateNotice.objects.filter(id=notice_id).first()
+    if not notice:
+        raise NotFound("Notice not found")
+    MemberTask.objects.filter(member__household=household, task=notice.task).update(seen_notice=notice)
+    return Response({"status": "seen", "notice_id": str(notice.id)})
 
 
 @api_view(["POST"])

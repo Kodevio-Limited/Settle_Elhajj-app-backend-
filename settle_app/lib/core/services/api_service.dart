@@ -207,6 +207,10 @@ class SettleApiService {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  Future<List<int>> exportAccountPdf() async {
+    return _client.getBytes('/account/export/pdf/');
+  }
+
   Future<void> pauseAccount(bool paused) async {
     await _client.post('/account/pause/', data: {'paused': paused});
   }

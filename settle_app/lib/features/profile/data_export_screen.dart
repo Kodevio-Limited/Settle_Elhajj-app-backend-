@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -52,6 +55,50 @@ class _DataExportScreenState extends State<DataExportScreen> {
         _loading = false;
         _error = "We couldn't prepare your download. Check your connection and try again.";
       });
+    }
+  }
+
+  bool _sharing = false;
+
+  Future<void> _shareExport() async {
+    if (!AppEnv.backendEnabled) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Opening share sheet...')),
+      );
+      return;
+    }
+    final container = tryReadContainer(context);
+    if (container == null) return;
+    setState(() => _sharing = true);
+    try {
+      final api = container.read(settleApiProvider);
+      final dir = await getTemporaryDirectory();
+      final stamp = DateTime.now().toIso8601String().substring(0, 10);
+      final files = <XFile>[];
+      if (_jsonFormat) {
+        final res = await api.exportAccount();
+        final jsonFile = File('${dir.path}/settle-data-$stamp.json');
+        await jsonFile.writeAsString(const JsonEncoder.withIndent('  ').convert(res['data'] ?? res));
+        files.add(XFile(jsonFile.path, mimeType: 'application/json'));
+      }
+      if (_pdfFormat) {
+        final bytes = await api.exportAccountPdf();
+        final pdfFile = File('${dir.path}/settle-data-$stamp.pdf');
+        await pdfFile.writeAsBytes(bytes, flush: true);
+        files.add(XFile(pdfFile.path, mimeType: 'application/pdf'));
+      }
+      if (files.isEmpty) {
+        throw Exception('Choose at least one format.');
+      }
+      if (!mounted) return;
+      await Share.shareXFiles(files, text: 'My Settle data export');
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("We couldn't prepare your download. ${e.toString().replaceFirst('Exception: ', '')}")),
+      );
+    } finally {
+      if (mounted) setState(() => _sharing = false);
     }
   }
 
@@ -232,22 +279,14 @@ class _DataExportScreenState extends State<DataExportScreen> {
                           ? 'Try again'
                           : _loading
                               ? 'Preparing...'
-                              : 'Save or share',
-                      onPressed: _loading
+                              : _sharing
+                                  ? 'Preparing files...'
+                                  : 'Save or share',
+                      onPressed: (_loading || _sharing)
                           ? null
                           : _error != null
                               ? _runExport
-                              : () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        _exportResult == null
-                                            ? 'Opening share sheet...'
-                                            : 'Export ready (${_exportResult!['id']}). Opening share sheet...',
-                                      ),
-                                    ),
-                                  );
-                                },
+                              : _shareExport,
                     ),
                     const SizedBox(height: 14),
                     Text(

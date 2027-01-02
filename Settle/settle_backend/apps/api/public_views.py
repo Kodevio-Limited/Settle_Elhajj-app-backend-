@@ -10,14 +10,14 @@ from rest_framework.response import Response
 from rest_framework.exceptions import NotFound
 
 from apps.content.models import Guide, Stage, Task
-from apps.core.models import ContentStatus
+from apps.core.models import ContentStatus, Translation
 from apps.layout.models import LayoutSection, Screen
 from apps.ops.models import ContentReport
-from apps.partners.models import Offer
+from apps.partners.models import Offer, OfferClick
 from apps.pathways.models import Pathway
 from apps.places.models import Event, FreePass, Place
 from apps.planner.rules import tasks_for_province
-from .helpers import blocks_for, source_dict
+from .helpers import blocks_for, source_dict, tr_value
 
 PUBLISHED = ContentStatus.PUBLISHED
 
@@ -207,6 +207,7 @@ def places_nearby(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def public_pathways(request):
+    lang = request.query_params.get("lang") or ""
     qs = Pathway.objects.filter(status=PUBLISHED).select_related("profession", "regulator", "source").order_by(
         "profession__title")
     out = []
@@ -215,8 +216,8 @@ def public_pathways(request):
             "id": str(p.id),
             "key": p.profession.key,
             "slug": p.profession.key,
-            "profession": p.profession.title,
-            "title": p.profession.title,
+            "profession": tr_value("profession", p.profession_id, "title", p.profession.title, lang),
+            "title": tr_value("profession", p.profession_id, "title", p.profession.title, lang),
             "noc_code": p.profession.noc_code,
             "category": p.profession.category,
             "province": p.province,
@@ -232,6 +233,7 @@ def public_pathways(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def public_pathway_detail(request, key):
+    lang = request.query_params.get("lang") or ""
     p = Pathway.objects.filter(status=PUBLISHED, profession__key=key).select_related(
         "profession", "regulator", "source").first()
     if not p:
@@ -239,8 +241,8 @@ def public_pathway_detail(request, key):
     return Response({
         "id": str(p.id),
         "key": p.profession.key,
-        "profession": p.profession.title,
-        "title": p.profession.title,
+        "profession": tr_value("profession", p.profession_id, "title", p.profession.title, lang),
+        "title": tr_value("profession", p.profession_id, "title", p.profession.title, lang),
         "noc_code": p.profession.noc_code,
         "category": p.profession.category,
         "province": p.province,
@@ -255,21 +257,23 @@ def public_pathway_detail(request, key):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def public_guides(request):
+    lang = request.query_params.get("lang") or ""
     qs = Guide.objects.filter(status=PUBLISHED).order_by("title")
-    return Response([{"id": str(g.id), "key": g.key, "title": g.title, "design_screen": g.design_screen,
-                      "stage": g.stage.key if g.stage else None} for g in qs])
+    return Response([{"id": str(g.id), "key": g.key, "title": tr_value("guide", g.id, "title", g.title, lang),
+                      "design_screen": g.design_screen, "stage": g.stage.key if g.stage else None} for g in qs])
 
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def public_guide_detail(request, key):
+    lang = request.query_params.get("lang") or ""
     g = Guide.objects.filter(status=PUBLISHED, key=key).select_related("stage").first()
     if not g:
         raise NotFound("Guide not found")
     return Response({
         "id": str(g.id),
         "key": g.key,
-        "title": g.title,
+        "title": tr_value("guide", g.id, "title", g.title, lang),
         "design_screen": g.design_screen,
         "blocks": blocks_for(g),
     })
@@ -411,3 +415,30 @@ def content_version(request):
             latest.append(ts.isoformat())
     return Response({"version": max(latest) if latest else "empty",
                      "checked_at": timezone.now().isoformat()})
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def public_translations(request):
+    """Public translations bundle for a language (e.g. ?lang=fr). Falls back to English client-side."""
+    lang = str(request.query_params.get("lang") or "en").lower()[:5]
+    if lang == "en":
+        return Response({"lang": lang, "translations": []})
+    qs = Translation.objects.filter(lang=lang).order_by("entity_type", "entity_id")
+    if request.query_params.get("updated_since"):
+        qs = qs.filter(updated_at__gte=request.query_params["updated_since"])
+    return Response({"lang": lang, "translations": [
+        {"entity_type": t.entity_type, "entity_id": str(t.entity_id), "field": t.field, "value": t.value}
+        for t in qs[:2000]
+    ]})
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def offer_click(request, key):
+    """Aggregate click counter for a published sponsored offer; stores no personal data."""
+    offer = Offer.objects.filter(key=key, status=PUBLISHED, partner__active=True).first()
+    if not offer:
+        raise NotFound("Offer not found")
+    OfferClick.objects.create(offer=offer)
+    return Response({"status": "ok", "clicks": offer.clicks.count()})

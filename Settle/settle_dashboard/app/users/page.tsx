@@ -5,7 +5,7 @@ import { Header } from '@/components/Header';
 import { StatusBadge } from '@/components/StatusBadge';
 import { api } from '@/lib/api';
 import { UserItem } from '@/lib/types';
-import { Users, UserPlus, Shield, CheckCircle, X, Edit2 } from 'lucide-react';
+import { Users, UserPlus, Shield, CheckCircle, X, Edit2, Eye } from 'lucide-react';
 
 export default function UsersPage() {
   const [users, setUsers] = useState<UserItem[]>([]);
@@ -23,6 +23,9 @@ export default function UsersPage() {
   const [editRole, setEditRole] = useState('editor');
   const [editActive, setEditActive] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [viewUser, setViewUser] = useState<UserItem | null>(null);
+  const [viewDetail, setViewDetail] = useState<any>(null);
+  const [viewLoading, setViewLoading] = useState(false);
 
   const loadUsers = async () => {
     try {
@@ -39,6 +42,13 @@ export default function UsersPage() {
   useEffect(() => {
     loadUsers();
   }, [roleFilter]);
+
+  const openView = async (u: UserItem) => {
+    setViewUser(u); setViewDetail(null); setViewLoading(true);
+    try { setViewDetail(await api.getUserDetail(u.id)); }
+    catch (err) { console.error(err); }
+    finally { setViewLoading(false); }
+  };
 
   const openEditModal = (u: UserItem) => {
     setEditingUser(u);
@@ -175,6 +185,13 @@ export default function UsersPage() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <button
+                        onClick={() => openView(u)}
+                        className="p-1.5 text-[#5A5F6B] hover:text-[#123332] hover:bg-[#F4F4F5] rounded-md transition mr-1"
+                        title="View user household & progress"
+                      >
+                        <Eye size={15} />
+                      </button>
+                      <button
                         onClick={() => openEditModal(u)}
                         className="p-1.5 text-[#5A5F6B] hover:text-[#123332] hover:bg-[#F4F4F5] rounded-md transition"
                         title="Edit user"
@@ -188,6 +205,49 @@ export default function UsersPage() {
             </tbody>
           </table>
         </div>
+
+        {viewUser && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b pb-3">
+                <div>
+                  <h3 className="font-bold text-[#123332] font-display">User Household & Progress</h3>
+                  <div className="text-xs text-[#5A5F6B] mt-0.5">{viewUser.email || viewUser.username}</div>
+                </div>
+                <button onClick={() => setViewUser(null)} className="text-gray-400"><X size={18} /></button>
+              </div>
+              {viewLoading ? <div className="text-xs text-[#5A5F6B]">Loading user details…</div> :
+                !viewDetail?.household ? <div className="text-xs text-[#5A5F6B]">This user has not completed onboarding/household setup yet.</div> :
+                <div className="space-y-3 text-xs">
+                  <div className="p-3 bg-[#F9FAFB] rounded-xl">
+                    <div className="font-semibold text-[#123332] mb-1">Household</div>
+                    <div>Province: {viewDetail.household.province} · City: {viewDetail.household.city || '—'} · Stage: {viewDetail.household.move_stage}</div>
+                    <div className="mt-2">
+                      <div className="font-semibold text-[#123332] mb-1">Members</div>
+                      {(viewDetail.household.members || []).map((m: any) => (
+                        <div key={m.id} className="flex justify-between border-b last:border-0 py-1">
+                          <span>{m.nickname} <span className="text-[#8A8F98]">({m.role}{m.age_range ? `, ${m.age_range}` : ''})</span></span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  {viewDetail.plan_summary && (
+                    <div className="p-3 bg-[#F9FAFB] rounded-xl">
+                      <div className="font-semibold text-[#123332] mb-1">Plan progress</div>
+                      <div>Tasks: {viewDetail.plan_summary.summary?.done ?? 0} / {viewDetail.plan_summary.summary?.total ?? 0} done ({viewDetail.plan_summary.summary?.percent ?? 0}%)</div>
+                      <div className="mt-2 space-y-1">
+                        {(viewDetail.plan_summary.members || []).map((m: any) => (
+                          <div key={m.id} className="flex justify-between">
+                            <span>{m.name} ({m.role})</span><span>{m.done}/{m.total} ({m.percent}%)</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>}
+            </div>
+          </div>
+        )}
 
         {/* Edit User Modal */}
         {editingUser && (
