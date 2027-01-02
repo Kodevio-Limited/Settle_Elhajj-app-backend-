@@ -1,0 +1,24 @@
+[PASS] A1/logged_out_redirect Logged-out visit redirects to /login: /login
+[PASS] A1/logged_out_blocked Logged-out /tasks redirects to /login: /login
+[PASS] A1/login_hint Login page has no hardcoded default password: No default hint shown
+[PASS] A1/ui_login Super admin UI login: /
+[PASS] A15/kpis_ui Dashboard KPI cards show real backend numbers: users=7 active=0 completed=0 published=88
+[PASS] PR-14/fake_kpi_ui No fake fallback KPI numbers in production UI: No known fake fallback values found
+[PASS] A/UI/users Admin page Users loads: url=/users
+[PASS] A/UI/stages Admin page Stages loads: url=/stages
+[PASS] A/UI/tasks Admin page Tasks loads: url=/tasks
+[PASS] A/UI/locations Admin page Locations loads: url=/locations
+[PASS] A/UI/guides Admin page Guides loads: url=/guides
+[PASS] A/UI/partners Admin page Partners loads: url=/partners
+[PASS] A/UI/pathways Admin page Pathways loads: url=/pathways
+[PASS] A/UI/screens Admin page Screens loads: url=/screens
+[PASS] A/UI/reports Admin page Reports loads: url=/reports
+[PASS] A/UI/audit Admin page Audit loads: url=/audit
+[PASS] A/UI/guide Admin page Guide loads: url=/guide
+[PASS] A/UI/analytics Admin page Analytics loads: url=/analytics
+[PASS] A/UI/rules Admin page Rules loads: url=/rules
+[PASS] A/UI/translations Admin page Translations loads: url=/translations
+[PASS] A/UI/settings Admin page App Settings loads: url=/settings
+[PASS] A/UIsearch Header search navigates to tasks results: /tasks?q=SIN
+[PASS] console_errors No console errors during admin UI pass: none
+SUMMARY: { PASS: 23 }

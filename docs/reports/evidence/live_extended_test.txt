@@ -1,0 +1,18 @@
+[PASS] EXT/task_create Create QA task: 201
+[PASS] EXT/translation_overlay Translation admin CRUD + public ?lang=fr overlay + English fallback: create=201 fr_title=QA-Titre Francais fallback=QA-Live-Extended Task bundle=True
+[PASS] EXT/translation_delete Delete translation: 200
+[PASS] EXT/translation_entities Translation content entities endpoint: 200 items=105
+[PASS] EXT/rules_test Rules builder condition changes generated plan: approved_match=True arrived_match=False
+[PASS] EXT/notice_create Create content-updated notice: 201
+[PASS] EXT/plan_notice Plan includes unseen content-updated notice: plan=200 notice_present=True
+[PASS] EXT/notice_seen Mark notice seen clears it from plan: mark=200 cleared=True
+[PASS] EXT/pdf_export Readable PDF export endpoint: 200 bytes=100
+[PASS] EXT/json_export JSON export + formats metadata: 200 formats=['json', 'pdf']
+[PASS] EXT/user_detail Admin user detail includes household + plan progress: 200 members=1
+[PASS] EXT/user_cleanup Disposable QA account deleted: 200
+[PASS] EXT/analytics Analytics endpoint real aggregate metrics: 200
+[PASS] EXT/settings_get Settings GET: 200
+[PASS] EXT/settings_public Public settings endpoint: 200
+[PASS] EXT/source_metadata All official sources have URL + last_verified: count=117 missing_url=0
+[PASS] EXT/offer_click Aggregate sponsored offer click counter: 200 {'status': 'ok', 'clicks': 1}
+SUMMARY: {'PASS': 17} total: 17

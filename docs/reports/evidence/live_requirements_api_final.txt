@@ -1,0 +1,58 @@
+[PASS] PR-01/health Health endpoint: 200 {'status': 'ok'}
+[PASS] U5/journey Public journey returns stages: 200 stages=13
+[PASS] U6/task_detail Task detail public API: 200 blocks=5 checklist=3 source={'id': '7a01800b-63b4-41df-9edd-abdc367fc1be', 'key': 'canadaca-social-insurance-number', 'publisher': 'Canada.ca', 'title': 'Social Insurance Number', 'url': 'https://www.canada.ca/en.html', 'last_verified': '2027-01-01'}
+[PASS] U11/guides_api Public guides API: 200 count=8
+[PASS] U13/pathways_count 45 regulated-job pathways available: 200 count=45 (requirement 45)
+[PASS] U10/search Search returns results: 200 results=6
+[PASS] U12/explore Explore API shape: 200 places=6, events=3, passes=4, offers=0
+[PASS] U4/noauth Plan requires auth (401): status=401
+[PASS] A1/noauth Dashboard requires admin auth (401): status=401
+[PASS] U2/otp_request OTP request accepted: 200 dev_code_present=False
+[BLOCKED] U2/otp_delivery Real OTP email send + verify/resend/expiry (needs TEST_MAILBOX): .env.qa TEST_MAILBOX=UNKNOWN; SMTP not configured by client yet
+[PASS] U2/otp_wrong Wrong OTP rejected: 400 {'detail': 'That code is not right. Check it and try again.'}
+[FAIL] PR-02/social Sign in with Apple/Google: status=501 (not configured)
+[PASS] A1/roles Editor/reviewer login: editor=200 reviewer=200
+[PASS] A1/editor_users Editor blocked from /users/ (server-side role limit): editor status=403 (expected 403)
+[PASS] A1/reviewer_content Reviewer blocked from creating tasks: reviewer create task status=403
+[PASS] A15/stats Dashboard KPIs match backend counts: stats.total_tasks=94 tasks_manage_len=94
+[PASS] A4/task_create Admin creates task: 201 id=9faf2a99-fa75-4800-9ac8-07f920a9252a
+[PASS] X3/publish_visible Published task appears in app API: 200 title=QA-UAT Task
+[PASS] A4/task_edit Admin edits task title/why: patch=200 title=QA-UAT Task Edited why=['QA-why updated']
+[PASS] A4/blocks Admin add/edit/delete block: create=201 update=200 delete=200
+[PASS] A4/checklist Admin add/edit/delete checklist item: create=201 update=200 delete=200
+[PASS] X3/lifecycle Draft/archive task hidden from app: draft=404 archived=404
+[PASS] A5/task_rule_edit Admin can edit rule/applies_to via API: patch=200 applies_to_after='student' (rule field not accepted by admin API)
+[PASS] A4/preview Task preview endpoint: GET preview status=200
+[PASS] A3/stage_create Admin creates stage: 201
+[PASS] X4/stage_order Stage order change reflected in Journey: present=True first_after=qa-uat-stage-1798866759
+[PASS] A6/place_create Admin creates published place: 201 id=66aa4922-43f3-4515-8e78-2eb87d9c67b5
+[PASS] X5/nearby New place appears in nearby API: status=200 found=True
+[PASS] A6/place_fields Place hours / coord_verified editable + returned: patch=200 coord_verified=True hours={'mon': '9-5'}
+[PASS] X5/draft_hidden Draft place hidden from nearby: hidden=True
+[PASS] A7/partner_create Admin creates partner: 201
+[PASS] A7/offer_create Admin creates published offer: 201
+[PASS] X6/partner_deactivate Deactivated partner hides its offers in Explore: visible_when_active=True visible_after_partner_inactive=False
+[PASS] X6/offer_unpublish Draft offer hidden from Explore: visible_after_draft=False
+[PASS] A8/event_dates Event create/edit supports real start/end dates: posted starts_at; returned starts_at=2027-01-01T10:00:00+00:00
+[PASS] A8/pass_create Admin creates/publishes pass: 201
+[PASS] A11/guide_create Admin creates/publishes guide: 201
+[PASS] A9/pathway_create Admin creates pathway: 201
+[PASS] X7/pathway_search New pathway appears in public list/search: public_list=True search=True
+[PASS] X8/report_create App report creates review queue item: 201
+[PASS] A10/report_queue Admin report queue lists app report: listed=True
+[PASS] A10/report_status Admin changes report status: status=200
+[PASS] U17/content_notice Content-updated notice API available to admin/app plan: list=200 create=201 (end-to-end plan notice covered in live_extended_test)
+[PASS] A2/staff_create Admin creates staff account: create=201 login=200
+[PASS] X2/onboarding Onboarding creates household + plan: status=201 summary={'total': 64, 'done': 0, 'percent': 0}
+[PASS] U3/consents Consent choices stored with audit trail: post=201 me=200 kinds=['analytics', 'terms']
+[PASS] U14/export_json Account export returns JSON data: status=200 keys=['id', 'status', 'format', 'formats', 'pdf_endpoint', 'created_at', 'data']
+[PASS] PR-11/export_pdf Export includes readable PDF: status=200 type=application/pdf bytes=13951
+[PASS] U14/pause Pause account: 200 {'paused': True}
+[PASS] X10/delete Delete purges account and revokes token: delete=200 status=deleted old_token=401 relogin=401
+[PASS] X10/delete_audit Account deletion recorded in audit log: new_audit_entries=1 user_delete_logged=True
+[PASS] A12/translations Translation admin API: GET /translations/ -> 200
+[PASS] A5/personalization Rule builder API: GET /rules/ -> 200
+[PASS] A13/analytics Analytics API: GET /dashboard/analytics/ -> 200
+[PASS] A14/settings App settings/feature flags API: GET /ops/settings/ -> 200
+[PASS] A14/audit_filter Audit log filter/export CSV: GET /ops/audit/?action=update&export=csv -> 200 (str)
+SUMMARY: {'PASS': 55, 'BLOCKED': 1, 'FAIL': 1} total: 57

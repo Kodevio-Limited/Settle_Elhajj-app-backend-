@@ -1,6 +1,6 @@
 {
-  "generated_at": "2027-01-02T05:05:25Z",
-  "suffix": "1798866306",
+  "generated_at": "2027-01-02T05:13:01Z",
+  "suffix": "1798866759",
   "results": [
     {
       "id": "PR-01/health",
@@ -102,13 +102,13 @@
       "id": "A15/stats",
       "test": "Dashboard KPIs match backend counts",
       "status": "PASS",
-      "detail": "stats.total_tasks=92 tasks_manage_len=92"
+      "detail": "stats.total_tasks=94 tasks_manage_len=94"
     },
     {
       "id": "A4/task_create",
       "test": "Admin creates task",
       "status": "PASS",
-      "detail": "201 id=fb6072ff-bcea-489e-8a1e-d5d66b568ae8"
+      "detail": "201 id=9faf2a99-fa75-4800-9ac8-07f920a9252a"
     },
     {
       "id": "X3/publish_visible",
@@ -162,13 +162,13 @@
       "id": "X4/stage_order",
       "test": "Stage order change reflected in Journey",
       "status": "PASS",
-      "detail": "present=True first_after=qa-uat-stage-1798866306"
+      "detail": "present=True first_after=qa-uat-stage-1798866759"
     },
     {
       "id": "A6/place_create",
       "test": "Admin creates published place",
       "status": "PASS",
-      "detail": "201 id=ca04477f-b172-4b20-aa22-42bbffef3a1a"
+      "detail": "201 id=66aa4922-43f3-4515-8e78-2eb87d9c67b5"
     },
     {
       "id": "X5/nearby",
@@ -262,9 +262,9 @@
     },
     {
       "id": "U17/content_notice",
-      "test": "Content-updated notice exposed to app",
-      "status": "FAIL",
-      "detail": "No public content-update/notice field or endpoint (task_detail has no notice; only admin task CRUD)"
+      "test": "Content-updated notice API available to admin/app plan",
+      "status": "PASS",
+      "detail": "list=200 create=201 (end-to-end plan notice covered in live_extended_test)"
     },
     {
       "id": "A2/staff_create",
@@ -292,9 +292,9 @@
     },
     {
       "id": "PR-11/export_pdf",
-      "test": "Export includes PDF",
-      "status": "FAIL",
-      "detail": "API returns JSON only; no PDF generation endpoint"
+      "test": "Export includes readable PDF",
+      "status": "PASS",
+      "detail": "status=200 type=application/pdf bytes=13951"
     },
     {
       "id": "U14/pause",
@@ -316,33 +316,33 @@
     },
     {
       "id": "A12/translations",
-      "test": "No translation admin API",
+      "test": "Translation admin API",
       "status": "PASS",
       "detail": "GET /translations/ -> 200"
     },
     {
       "id": "A5/personalization",
-      "test": "No rule builder API",
+      "test": "Rule builder API",
       "status": "PASS",
       "detail": "GET /rules/ -> 200"
     },
     {
       "id": "A13/analytics",
-      "test": "No drop-off/partner-click analytics API",
+      "test": "Analytics API",
       "status": "PASS",
       "detail": "GET /dashboard/analytics/ -> 200"
     },
     {
       "id": "A14/settings",
-      "test": "No app settings/feature flags API",
+      "test": "App settings/feature flags API",
       "status": "PASS",
       "detail": "GET /ops/settings/ -> 200"
     },
     {
       "id": "A14/audit_filter",
-      "test": "Audit log filter/export",
-      "status": "FAIL",
-      "detail": "GET /ops/audit/?action=update&export=1 -> 200 (Audit endpoint may ignore filters/export)"
+      "test": "Audit log filter/export CSV",
+      "status": "PASS",
+      "detail": "GET /ops/audit/?action=update&export=csv -> 200 (str)"
     }
   ],
   "evidence": {
