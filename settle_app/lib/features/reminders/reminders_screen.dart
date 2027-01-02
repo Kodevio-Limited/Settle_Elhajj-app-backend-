@@ -17,6 +17,7 @@ class RemindersScreen extends ConsumerStatefulWidget {
 class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   List<Map<String, dynamic>> _remote = const [];
   bool _loading = false;
+  bool _error = false;
 
   @override
   void initState() {
@@ -25,7 +26,10 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = false;
+    });
     try {
       final res = await ref.read(settleApiProvider).fetchReminders();
       if (!mounted) return;
@@ -38,7 +42,10 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _error = true;
+      });
     }
   }
 
@@ -146,6 +153,24 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
                     child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                else if (_error)
+                  FigmaNoticeBanner(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "We couldn't load your reminders. Check your connection and try again.",
+                          style: AppTypography.body2.copyWith(color: AppColors.primary),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _load,
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(48, 40)),
+                          child: const Text('Try again'),
+                        ),
+                      ],
+                    ),
                   )
                 else if (_remote.isEmpty)
                   FigmaNoticeBanner(

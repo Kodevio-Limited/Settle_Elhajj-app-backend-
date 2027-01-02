@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/config/app_env.dart';
+import '../../core/services/backend_sync.dart';
+import '../../core/services/content_status.dart';
+import '../../core/widgets/state_views.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/figma_onboarding_widgets.dart';
@@ -20,7 +23,40 @@ class HomeScreen extends ConsumerWidget {
     final stages = ref.watch(stagesProvider);
     final planSummary = ref.watch(planSummaryProvider);
     final authState = ref.watch(authProvider);
+    final contentStatus = ref.watch(contentStatusProvider);
     final isDemo = AppEnv.isDemoOrTest;
+    if (!isDemo && stages.isEmpty) {
+      if (contentStatus == AppContentStatus.loading) {
+        return const StateScaffold(child: AppLoadingView(message: 'Loading your settlement guide…'));
+      }
+      if (contentStatus == AppContentStatus.error) {
+        return StateScaffold(
+          child: AppErrorView(
+            message: ref.watch(contentStatusMessageProvider) ??
+                "We couldn't reach Settle. Check your connection and try again.",
+            onRetry: () => ref.read(backendSyncProvider).retry(),
+          ),
+        );
+      }
+      if (contentStatus == AppContentStatus.offline) {
+        return StateScaffold(
+          child: AppErrorView(
+            message: "You're offline and no saved plan is available yet.",
+            onRetry: () => ref.read(backendSyncProvider).retry(),
+            retryLabel: 'Try again',
+          ),
+        );
+      }
+      return StateScaffold(
+        child: AppEmptyView(
+          icon: Icons.route_outlined,
+          title: 'No plan content yet',
+          message: 'Content is not published yet. Pull to refresh or try again shortly.',
+          actionLabel: 'Refresh',
+          onAction: () => ref.read(backendSyncProvider).retry(),
+        ),
+      );
+    }
     final primaryName = onboardingState.members.isNotEmpty
         ? onboardingState.members.first.name
         : (isDemo ? 'Layla' : (authState.firstName ?? 'there'));
@@ -129,6 +165,10 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (!isDemo && contentStatus == AppContentStatus.offline) ...[
+                const AppOfflineBanner(),
+                const SizedBox(height: 12),
+              ],
               // Header: Avatar, Greeting, Day badge, Notification bell
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,

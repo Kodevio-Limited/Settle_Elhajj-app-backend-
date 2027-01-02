@@ -6,6 +6,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../onboarding/onboarding_provider.dart';
 import '../../core/config/app_env.dart';
+import '../../core/services/backend_sync.dart';
+import '../../core/services/content_status.dart';
+import '../../core/widgets/state_views.dart';
 import '../stages/models/stage_data.dart';
 import '../stages/providers/stages_provider.dart';
 import 'providers/journey_progress_provider.dart';
@@ -23,7 +26,31 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
   @override
   Widget build(BuildContext context) {
     final onboardingState = ref.watch(onboardingProvider);
+    final contentStatus = ref.watch(contentStatusProvider);
     final stages = ref.watch(stagesProvider);
+    if (!AppEnv.isDemoOrTest && stages.isEmpty) {
+      if (contentStatus == AppContentStatus.loading) {
+        return const StateScaffold(child: AppLoadingView(message: 'Loading your journey…'));
+      }
+      if (contentStatus == AppContentStatus.error) {
+        return StateScaffold(
+          child: AppErrorView(
+            message: ref.watch(contentStatusMessageProvider) ??
+                "We couldn't load your journey. Check your connection and try again.",
+            onRetry: () => ref.read(backendSyncProvider).retry(),
+          ),
+        );
+      }
+      return StateScaffold(
+        child: AppEmptyView(
+          icon: Icons.route_outlined,
+          title: 'No stages published yet',
+          message: 'Your journey stages will appear here once content is published.',
+          actionLabel: 'Refresh',
+          onAction: () => ref.read(backendSyncProvider).retry(),
+        ),
+      );
+    }
     final doneTasks = ref.watch(taskDoneProvider);
     final doneMembersMap = ref.watch(taskMemberDoneProvider);
 
@@ -117,6 +144,10 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (!AppEnv.isDemoOrTest && contentStatus == AppContentStatus.offline) ...[
+                const AppOfflineBanner(),
+                const SizedBox(height: 12),
+              ],
               // Centered Figma Header
               Column(
                 crossAxisAlignment: CrossAxisAlignment.center,

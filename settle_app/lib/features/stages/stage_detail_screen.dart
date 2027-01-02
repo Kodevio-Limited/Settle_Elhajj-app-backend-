@@ -4,9 +4,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/router/navigation_helpers.dart';
+import '../../core/config/app_env.dart';
+import '../../core/services/backend_sync.dart';
+import '../../core/services/content_status.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/figma_onboarding_widgets.dart';
+import '../../core/widgets/state_views.dart';
 import '../journey/providers/journey_progress_provider.dart';
 import 'models/stage_data.dart';
 import 'providers/stages_provider.dart';
@@ -46,8 +50,34 @@ class StageDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stages = ref.watch(stagesProvider);
-    final stage = _findStage(stages, stageId) ??
-        (stages.isNotEmpty ? stages.first : allStagesData[0]);
+    final contentStatus = ref.watch(contentStatusProvider);
+    final found = _findStage(stages, stageId);
+    if (!AppEnv.isDemoOrTest) {
+      if (stages.isEmpty && contentStatus == AppContentStatus.loading) {
+        return const StateScaffold(child: AppLoadingView(message: 'Loading stage…'));
+      }
+      if (stages.isEmpty && contentStatus == AppContentStatus.error) {
+        return StateScaffold(
+          child: AppErrorView(
+            message: ref.watch(contentStatusMessageProvider) ??
+                "We couldn't load this stage. Check your connection and try again.",
+            onRetry: () => ref.read(backendSyncProvider).retry(),
+          ),
+        );
+      }
+      if (found == null) {
+        return StateScaffold(
+          child: AppEmptyView(
+            icon: Icons.layers_clear_outlined,
+            title: 'Stage unavailable',
+            message: 'This stage was not found or is not published yet.',
+            actionLabel: 'Go to journey',
+            onAction: () => context.go('/journey'),
+          ),
+        );
+      }
+    }
+    final stage = found ?? (stages.isNotEmpty ? stages.first : allStagesData[0]);
     final isStageDone = ref.watch(stageDoneProvider).contains(stage.id);
     final doneTasks = ref.watch(taskDoneProvider);
 
@@ -64,6 +94,10 @@ class StageDetailScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (!AppEnv.isDemoOrTest && contentStatus == AppContentStatus.offline) ...[
+                const AppOfflineBanner(),
+                const SizedBox(height: 10),
+              ],
               // Figma Sub-Page Header
               FigmaSubPageHeader(
                 title: stage.title,

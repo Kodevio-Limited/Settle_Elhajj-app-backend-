@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/config/app_env.dart';
 import '../../core/services/backend_sync.dart';
+import '../../core/services/content_status.dart';
+import '../../core/widgets/state_views.dart';
 import '../../core/services/pathway_mapper.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -36,7 +39,7 @@ class _AllProfessionsScreenState extends ConsumerState<AllProfessionsScreen> {
       final mapped = mapRemotePathways(remote);
       if (mapped.isNotEmpty) return mapped;
     }
-    return regulatedOccupations;
+    return AppEnv.isDemoOrTest ? regulatedOccupations : const <RegulatedOccupation>[];
   }
 
   List<RegulatedOccupation> get _filtered {
@@ -61,6 +64,31 @@ class _AllProfessionsScreenState extends ConsumerState<AllProfessionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final status = ref.watch(contentStatusProvider);
+    final source = _source;
+    if (!AppEnv.isDemoOrTest && source.isEmpty) {
+      if (status == AppContentStatus.loading) {
+        return const StateScaffold(child: AppLoadingView(message: 'Loading pathways…'));
+      }
+      if (status == AppContentStatus.error) {
+        return StateScaffold(
+          child: AppErrorView(
+            message: ref.watch(contentStatusMessageProvider) ??
+                "We couldn't load pathways. Check your connection and try again.",
+            onRetry: () => ref.read(backendSyncProvider).retry(),
+          ),
+        );
+      }
+      return StateScaffold(
+        child: AppEmptyView(
+          icon: Icons.work_off_outlined,
+          title: 'No pathways published yet',
+          message: 'Licensing pathways will appear here once published.',
+          actionLabel: 'Refresh',
+          onAction: () => ref.read(backendSyncProvider).retry(),
+        ),
+      );
+    }
     final items = _filtered;
     return Scaffold(
       backgroundColor: AppColors.bg,

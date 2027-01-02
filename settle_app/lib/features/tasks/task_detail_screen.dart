@@ -1,15 +1,19 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/config/app_env.dart';
 import '../../core/router/navigation_helpers.dart';
+import '../../core/network/api_client.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/backend_sync.dart';
+import '../../core/storage/local_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/map_launcher.dart';
 import '../../core/widgets/figma_onboarding_widgets.dart';
 import '../../core/widgets/settle_button.dart';
+import '../../core/widgets/state_views.dart';
 import '../journey/providers/journey_progress_provider.dart';
 import '../onboarding/onboarding_provider.dart';
 import '../stages/providers/stages_provider.dart';
@@ -34,6 +38,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   late Set<int> checkedItems;
   late bool isDone;
   List<String> _remoteChecklistIds = const [];
+  bool _remoteLoading = false;
+  String? _remoteError;
+  bool _offlineCache = false;
 
   @override
   void initState() {
@@ -70,6 +77,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     }
     isDone = task.isCompleted;
     checkedItems = (task.id == 'TaskSIN' || task.id == 'TaskLicence') ? {0} : {};
+    if (AppEnv.backendEnabled && widget.initialTask == null) {
+      _remoteLoading = true;
+    }
     Future.microtask(() {
       if (!mounted) return;
       ref.read(lastOpenedTaskTitleProvider.notifier).state = task.title;
@@ -77,45 +87,92 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     });
   }
 
+  void _retryRemote() {
+    setState(() {
+      _remoteError = null;
+      _remoteLoading = true;
+    });
+    _loadRemoteTask();
+  }
+
   Future<void> _loadRemoteTask() async {
     if (!AppEnv.backendEnabled || widget.initialTask != null) return;
-    final sync = ref.read(backendSyncProvider);
-    var key = sync.resolveTaskKey(widget.taskId) ?? sync.resolveTaskKey(task.title);
-    if (key == null) {
-      await sync.refreshContent();
-      key = sync.resolveTaskKey(widget.taskId) ?? sync.resolveTaskKey(task.title);
-    }
-    if (key == null) {
-      final candidate = widget.taskId.trim().toLowerCase();
-      if (RegExp(r'^[a-z0-9-]+$').hasMatch(candidate)) key = candidate;
-    }
-    if (key == null) return;
+    final cacheKey = 'settle_cache_task_${widget.taskId}_v1';
+    final store = ref.read(localStoreProvider);
     try {
-      final province = provinceCodeFromName(
-        ref.read(onboardingProvider).province,
-      );
-      final remote = await ref.read(settleApiProvider).fetchTaskDetail(
-            key,
-            province: province,
-          );
-      if (remote == null || !mounted) return;
-      final mapped = _taskModelFromRemote(remote);
-      setState(() {
-        task = mapped;
-        _remoteChecklistIds =
-            ((remote['checklist'] as List?) ?? const [])
-                .whereType<Map>()
-                .map((e) => (e['id'] ?? '').toString())
-                .toList();
-        isDone = false;
-        checkedItems = {};
-      });
-      if (mounted) {
-        ref.read(lastOpenedTaskTitleProvider.notifier).state = mapped.title;
+      final sync = ref.read(backendSyncProvider);
+      var key = sync.resolveTaskKey(widget.taskId) ?? sync.resolveTaskKey(task.title);
+      if (key == null) {
+        await sync.refreshContent();
+        key = sync.resolveTaskKey(widget.taskId) ?? sync.resolveTaskKey(task.title);
       }
-    } catch (_) {
-      // Keep the bundled/fallback task content when the backend is unreachable.
+      if (key == null) {
+        final candidate = widget.taskId.trim().toLowerCase();
+        if (RegExp(r'^[a-z0-9-]+$').hasMatch(candidate)) key = candidate;
+      }
+      Map<String, dynamic>? remote;
+      if (key != null) {
+        final province = provinceCodeFromName(ref.read(onboardingProvider).province);
+        remote = await ref.read(settleApiProvider).fetchTaskDetail(key, province: province);
+      }
+      if (!mounted) return;
+      if (remote == null) {
+        final cached = _readCachedTask(store, cacheKey);
+        if (cached != null) {
+          _applyRemote(cached, offline: true);
+          return;
+        }
+        setState(() {
+          _remoteLoading = false;
+          _remoteError = "We couldn't find this task. It may be unpublished.";
+        });
+        return;
+      }
+      store.setString(cacheKey, jsonEncode(remote));
+      _applyRemote(remote, offline: false);
+    } catch (e) {
+      if (!mounted) return;
+      final cached = _readCachedTask(store, cacheKey);
+      if (cached != null) {
+        _applyRemote(cached, offline: true);
+        return;
+      }
+      setState(() {
+        _remoteLoading = false;
+        _offlineCache = false;
+        _remoteError = e is ApiException
+            ? e.message
+            : "We couldn't load this task. Check your connection and try again.";
+      });
     }
+  }
+
+  Map<String, dynamic>? _readCachedTask(LocalStore store, String key) {
+    final raw = store.getString(key);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    return null;
+  }
+
+  void _applyRemote(Map<String, dynamic> remote, {required bool offline}) {
+    final mapped = _taskModelFromRemote(remote);
+    if (!mounted) return;
+    setState(() {
+      task = mapped;
+      _remoteChecklistIds = ((remote['checklist'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((e) => (e['id'] ?? '').toString())
+          .toList();
+      isDone = false;
+      checkedItems = {};
+      _remoteLoading = false;
+      _remoteError = null;
+      _offlineCache = offline;
+    });
+    ref.read(lastOpenedTaskTitleProvider.notifier).state = mapped.title;
   }
 
   TaskModel _taskModelFromRemote(Map<String, dynamic> remote) {
@@ -281,6 +338,18 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_remoteLoading) {
+      return const StateScaffold(child: AppLoadingView(message: 'Loading task…'));
+    }
+    if (_remoteError != null) {
+      return StateScaffold(
+        child: AppErrorView(
+          message: _remoteError!,
+          onRetry: _retryRemote,
+          retryLabel: 'Try again',
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
@@ -289,6 +358,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (_offlineCache) ...[
+                const AppOfflineBanner(),
+                const SizedBox(height: 10),
+              ],
               // Figma Top Action Row
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

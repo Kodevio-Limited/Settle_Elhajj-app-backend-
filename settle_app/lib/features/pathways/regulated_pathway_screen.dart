@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/services/backend_sync.dart';
+import '../../core/services/content_status.dart';
+import '../../core/widgets/state_views.dart';
 import '../../core/services/pathway_mapper.dart';
 import '../../core/config/app_env.dart';
 import '../../core/theme/app_colors.dart';
@@ -32,8 +34,34 @@ class _RegulatedPathwayScreenState
 
   @override
   Widget build(BuildContext context) {
-    RegulatedOccupation? occ = regulatedOccupationByPath[widget.routePath];
+    final status = ref.watch(contentStatusProvider);
+    RegulatedOccupation? occ = AppEnv.isDemoOrTest
+        ? regulatedOccupationByPath[widget.routePath]
+        : null;
     final remote = ref.watch(pathwaysRemoteProvider);
+    if (!AppEnv.isDemoOrTest && remote == null) {
+      if (status == AppContentStatus.loading) {
+        return const StateScaffold(child: AppLoadingView(message: 'Loading pathway…'));
+      }
+      if (status == AppContentStatus.error) {
+        return StateScaffold(
+          child: AppErrorView(
+            message: ref.watch(contentStatusMessageProvider) ??
+                "We couldn't load this pathway. Check your connection and try again.",
+            onRetry: () => ref.read(backendSyncProvider).retry(),
+          ),
+        );
+      }
+      return StateScaffold(
+        child: AppEmptyView(
+          icon: Icons.work_off_outlined,
+          title: 'Pathway unavailable',
+          message: 'This pathway is not published yet.',
+          actionLabel: 'Refresh',
+          onAction: () => ref.read(backendSyncProvider).retry(),
+        ),
+      );
+    }
     if (remote != null && remote.isNotEmpty && AppEnv.backendEnabled) {
       final fromRemote = remoteOccupationFor(
         remote,
@@ -41,6 +69,17 @@ class _RegulatedPathwayScreenState
         remoteKey: widget.remoteKey,
       );
       if (fromRemote != null) occ = fromRemote;
+    }
+    if (occ == null && !AppEnv.isDemoOrTest) {
+      return StateScaffold(
+        child: AppEmptyView(
+          icon: Icons.search_off_rounded,
+          title: 'Pathway not found',
+          message: 'This occupation pathway is not available or not published.',
+          actionLabel: 'All regulated jobs',
+          onAction: () => context.push('/all-professions'),
+        ),
+      );
     }
     if (occ == null) {
       return Scaffold(

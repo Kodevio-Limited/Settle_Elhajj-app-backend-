@@ -9,6 +9,7 @@ import '../../features/onboarding/onboarding_provider.dart';
 import '../../features/stages/models/stage_data.dart';
 import '../../features/stages/providers/stages_provider.dart';
 import 'api_service.dart';
+import 'content_status.dart';
 
 /// Latest explore payload from the backend (places / events / passes / offers).
 final exploreRemoteProvider = StateProvider<Map<String, dynamic>?>((ref) => null);
@@ -81,18 +82,54 @@ class BackendSync {
         await flushPending();
         await refreshPlan();
       }
-      // Best-effort public content caches.
-      try {
-        final explore = await _api.fetchExplore();
-        _ref.read(exploreRemoteProvider.notifier).state = explore;
-      } catch (_) {}
-      try {
-        final pathways = await _api.fetchPathways();
-        _ref.read(pathwaysRemoteProvider.notifier).state = pathways;
-      } catch (_) {}
+      await _refreshPublicExtras();
     } finally {
       _busy = false;
     }
+  }
+
+  Future<void> _refreshPublicExtras() async {
+    // Explore (cache for offline)
+    try {
+      final explore = await _api.fetchExplore();
+      _ref.read(exploreRemoteProvider.notifier).state = explore;
+      await _store.setString('settle_cache_explore_v1', jsonEncode(explore));
+    } catch (_) {
+      final cached = _readCache('settle_cache_explore_v1');
+      if (cached is Map) {
+        _ref.read(exploreRemoteProvider.notifier).state = Map<String, dynamic>.from(cached);
+      }
+    }
+    // Pathways (cache for offline)
+    try {
+      final pathways = await _api.fetchPathways();
+      _ref.read(pathwaysRemoteProvider.notifier).state = pathways;
+      await _store.setString('settle_cache_pathways_v1', jsonEncode(pathways));
+    } catch (_) {
+      final cached = _readCache('settle_cache_pathways_v1');
+      if (cached is List) {
+        _ref.read(pathwaysRemoteProvider.notifier).state = cached;
+      }
+    }
+  }
+
+  dynamic _readCache(String key) {
+    final raw = _store.getString(key);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return jsonDecode(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Retry after an error/offline state (wired to every error-state button).
+  Future<void> retry() async {
+    if (!AppEnv.backendEnabled) return;
+    _ref.read(contentStatusProvider.notifier).state = AppContentStatus.loading;
+    _ref.read(contentStatusMessageProvider.notifier).state = null;
+    _busy = false;
+    await bootstrap();
   }
 
   /// Called right after OTP verification. Returns true if the user already has a household.
@@ -125,10 +162,33 @@ class BackendSync {
 
   Future<void> refreshContent() async {
     if (!AppEnv.backendEnabled) return;
+    final hadContent = _ref.read(stagesProvider).isNotEmpty;
+    if (!hadContent) {
+      _ref.read(contentStatusProvider.notifier).state = AppContentStatus.loading;
+    }
+    final cacheKey = 'settle_cache_journey_${_provinceCode}_v1';
     try {
       final data = await _api.fetchJourney(_provinceCode);
-      _applyJourney(data);
-    } catch (_) {}
+      if (data.isNotEmpty) {
+        _applyJourney(data);
+        await _store.setString(cacheKey, jsonEncode(data));
+      }
+      _ref.read(contentStatusProvider.notifier).state = AppContentStatus.ready;
+      _ref.read(contentStatusMessageProvider.notifier).state = null;
+    } catch (e) {
+      final cached = _readCache(cacheKey);
+      if (cached is List && cached.isNotEmpty) {
+        _applyJourney(cached);
+        _ref.read(contentStatusProvider.notifier).state = AppContentStatus.offline;
+        _ref.read(contentStatusMessageProvider.notifier).state =
+            "You're offline. Showing saved content.";
+      } else if (!hadContent) {
+        _ref.read(contentStatusProvider.notifier).state = AppContentStatus.error;
+        _ref.read(contentStatusMessageProvider.notifier).state = e is ApiException
+            ? e.message
+            : "We couldn't reach Settle. Check your connection and try again.";
+      }
+    }
   }
 
   Future<void> refreshPlan() async {

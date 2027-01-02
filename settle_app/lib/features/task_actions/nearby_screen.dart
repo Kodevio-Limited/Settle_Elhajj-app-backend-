@@ -31,7 +31,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
   ];
   List<Map<String, dynamic>> _remoteLocations = const [];
   bool _loadingRemote = false;
-  bool _loadedRemote = false;
+  bool _remoteError = false;
 
   @override
   void initState() {
@@ -42,7 +42,10 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
   }
 
   Future<void> _loadNearby() async {
-    setState(() => _loadingRemote = true);
+    setState(() {
+      _loadingRemote = true;
+      _remoteError = false;
+    });
     try {
       final res = await ref.read(settleApiProvider).fetchNearby();
       if (!mounted) return;
@@ -52,13 +55,12 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
         _loadingRemote = false;
-        _loadedRemote = true;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _loadingRemote = false;
-        _loadedRemote = true;
+        _remoteError = true;
       });
     }
   }
@@ -219,16 +221,32 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
                           ? ListView(
                               children: [
                                 FigmaNoticeBanner(
-                                  child: Text(
-                                    _loadedRemote
-                                        ? 'No verified nearby offices are published for this area yet. Check back soon or ask a settlement worker for help.'
-                                        : 'Nearby offices could not be loaded. Check your connection.',
-                                    style: const TextStyle(
-                                      fontFamily: AppTypography.fontBody,
-                                      fontSize: 13,
-                                      height: 1.45,
-                                      color: AppColors.primary,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _remoteError
+                                            ? "We couldn't load nearby offices. Check your connection and try again."
+                                            : 'No verified nearby offices are published for this area yet. Check back soon or ask a settlement worker for help.',
+                                        style: const TextStyle(
+                                          fontFamily: AppTypography.fontBody,
+                                          fontSize: 13,
+                                          height: 1.45,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                      if (_remoteError) ...[
+                                        const SizedBox(height: 8),
+                                        TextButton(
+                                          onPressed: _loadNearby,
+                                          style: TextButton.styleFrom(
+                                            padding: EdgeInsets.zero,
+                                            minimumSize: const Size(48, 40),
+                                          ),
+                                          child: const Text('Try again'),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
                               ],
