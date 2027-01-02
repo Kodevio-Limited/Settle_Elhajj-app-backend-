@@ -1,6 +1,18 @@
 # Settle QA / Release Blockers
 
-Updated: 2026-12-31 · QA branch `fix/uat-critical`
+Updated: 2027-01-02 · main
+
+## Completed in Phase 3 batch (live verified 2027-01-02)
+- Admin RBAC, default password hint removal, password rotation, legacy superusers disabled
+- PDF + JSON export endpoint and Flutter share-sheet export flow
+- Translations admin/API + public language overlay (`?lang=fr/ar`) and public translations bundle
+- Content-updated notices (admin + plan payload + seen endpoint) and source URL/last_verified backfill
+- Source monitor command/API, reminder email worker service (`worker`)
+- Rules builder API + dashboard page, analytics API + dashboard page, app settings/feature flags API + dashboard page
+- Admin user detail household/progress modal; 45th P.Eng pathway added
+- Evidence: `docs/reports/evidence/phase3_live_verification.txt`
+
+Original QA baseline: 2026-12-31 · QA branch `fix/uat-critical`
 
 ## Environment / input blockers (cannot be fixed in code)
 1. **`.env.qa` was missing** in the repo at QA start. URLs and super-admin credentials were supplied in the working session and QA accounts were generated locally (`.env.qa` is gitignored, secrets not printed/committed). `TEST_MAILBOX` remains `UNKNOWN`.

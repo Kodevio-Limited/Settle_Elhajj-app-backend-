@@ -1,0 +1,16 @@
+[PASS] super admin login (rotated password): 200
+[PASS] login page default credential hint removed: checked
+editor login: 200
+reviewer login: 200
+[PASS] editor blocked from /users/ (403): 403
+[PASS] reviewer blocked from creating task (403): 403
+[PASS] reviewer can read content (200): 200
+[PASS] admin endpoint analytics: 200
+[PASS] admin endpoint rules: 200
+[PASS] admin endpoint translations: 200
+[PASS] admin endpoint settings: 200
+[PASS] admin endpoint notices: 200
+[PASS] PDF export from account: 200 application/pdf 885 bytes
+[PASS] public pathways count >=45: 45
+[PASS] task source URL + last_verified populated: url=True last_verified=2027-01-01
+QA accounts deactivated
