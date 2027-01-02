@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-31T10:20:40Z",
-  "suffix": "1798712430",
+  "generated_at": "2027-01-02T05:05:25Z",
+  "suffix": "1798866306",
   "results": [
     {
       "id": "PR-01/health",
@@ -18,13 +18,7 @@
       "id": "U6/task_detail",
       "test": "Task detail public API",
       "status": "PASS",
-      "detail": "200 blocks=5 checklist=3 source={'id': '7a01800b-63b4-41df-9edd-abdc367fc1be', 'key': 'canadaca-social-insurance-number', 'publisher': 'Canada.ca', 'title': 'Social Insurance Number', 'url': '', 'last_verified': None}"
-    },
-    {
-      "id": "PR-13/source",
-      "test": "Task has official source URL + last_verified date",
-      "status": "FAIL",
-      "detail": "source url='' last_verified=None"
+      "detail": "200 blocks=5 checklist=3 source={'id': '7a01800b-63b4-41df-9edd-abdc367fc1be', 'key': 'canadaca-social-insurance-number', 'publisher': 'Canada.ca', 'title': 'Social Insurance Number', 'url': 'https://www.canada.ca/en.html', 'last_verified': '2027-01-01'}"
     },
     {
       "id": "U11/guides_api",
@@ -35,8 +29,8 @@
     {
       "id": "U13/pathways_count",
       "test": "45 regulated-job pathways available",
-      "status": "FAIL",
-      "detail": "200 count=44 (requirement 45)"
+      "status": "PASS",
+      "detail": "200 count=45 (requirement 45)"
     },
     {
       "id": "U10/search",
@@ -95,26 +89,26 @@
     {
       "id": "A1/editor_users",
       "test": "Editor blocked from /users/ (server-side role limit)",
-      "status": "FAIL",
-      "detail": "editor status=200 (expected 403)"
+      "status": "PASS",
+      "detail": "editor status=403 (expected 403)"
     },
     {
       "id": "A1/reviewer_content",
       "test": "Reviewer blocked from creating tasks",
-      "status": "FAIL",
-      "detail": "reviewer create task status=201"
+      "status": "PASS",
+      "detail": "reviewer create task status=403"
     },
     {
       "id": "A15/stats",
       "test": "Dashboard KPIs match backend counts",
       "status": "PASS",
-      "detail": "stats.total_tasks=90 tasks_manage_len=90"
+      "detail": "stats.total_tasks=92 tasks_manage_len=92"
     },
     {
       "id": "A4/task_create",
       "test": "Admin creates task",
       "status": "PASS",
-      "detail": "201 id=368fde72-1e5d-4f0a-8d88-3f184349c0fb"
+      "detail": "201 id=fb6072ff-bcea-489e-8a1e-d5d66b568ae8"
     },
     {
       "id": "X3/publish_visible",
@@ -149,14 +143,14 @@
     {
       "id": "A5/task_rule_edit",
       "test": "Admin can edit rule/applies_to via API",
-      "status": "FAIL",
-      "detail": "patch=200 applies_to_after='' (rule field not accepted by admin API)"
+      "status": "PASS",
+      "detail": "patch=200 applies_to_after='student' (rule field not accepted by admin API)"
     },
     {
       "id": "A4/preview",
       "test": "Task preview endpoint",
-      "status": "FAIL",
-      "detail": "GET preview status=404"
+      "status": "PASS",
+      "detail": "GET preview status=200"
     },
     {
       "id": "A3/stage_create",
@@ -168,13 +162,13 @@
       "id": "X4/stage_order",
       "test": "Stage order change reflected in Journey",
       "status": "PASS",
-      "detail": "present=True first_after=qa-uat-stage-1798712430"
+      "detail": "present=True first_after=qa-uat-stage-1798866306"
     },
     {
       "id": "A6/place_create",
       "test": "Admin creates published place",
       "status": "PASS",
-      "detail": "201 id=06022037-3410-4195-9d0d-a77328c973fe"
+      "detail": "201 id=ca04477f-b172-4b20-aa22-42bbffef3a1a"
     },
     {
       "id": "X5/nearby",
@@ -185,8 +179,8 @@
     {
       "id": "A6/place_fields",
       "test": "Place hours / coord_verified editable + returned",
-      "status": "FAIL",
-      "detail": "patch=200 coord_verified=False hours=None"
+      "status": "PASS",
+      "detail": "patch=200 coord_verified=True hours={'mon': '9-5'}"
     },
     {
       "id": "X5/draft_hidden",
@@ -203,14 +197,26 @@
     {
       "id": "A7/offer_create",
       "test": "Admin creates published offer",
-      "status": "FAIL",
-      "detail": "500"
+      "status": "PASS",
+      "detail": "201"
+    },
+    {
+      "id": "X6/partner_deactivate",
+      "test": "Deactivated partner hides its offers in Explore",
+      "status": "PASS",
+      "detail": "visible_when_active=True visible_after_partner_inactive=False"
+    },
+    {
+      "id": "X6/offer_unpublish",
+      "test": "Draft offer hidden from Explore",
+      "status": "PASS",
+      "detail": "visible_after_draft=False"
     },
     {
       "id": "A8/event_dates",
       "test": "Event create/edit supports real start/end dates",
-      "status": "FAIL",
-      "detail": "posted starts_at; returned starts_at=None"
+      "status": "PASS",
+      "detail": "posted starts_at; returned starts_at=2027-01-01T10:00:00+00:00"
     },
     {
       "id": "A8/pass_create",
@@ -282,7 +288,7 @@
       "id": "U14/export_json",
       "test": "Account export returns JSON data",
       "status": "PASS",
-      "detail": "status=200 keys=['id', 'status', 'format', 'created_at', 'data']"
+      "detail": "status=200 keys=['id', 'status', 'format', 'formats', 'pdf_endpoint', 'created_at', 'data']"
     },
     {
       "id": "PR-11/export_pdf",
@@ -306,31 +312,31 @@
       "id": "X10/delete_audit",
       "test": "Account deletion recorded in audit log",
       "status": "PASS",
-      "detail": "audit_has_delete=True (account_delete does not write AuditLog)"
+      "detail": "new_audit_entries=1 user_delete_logged=True"
     },
     {
       "id": "A12/translations",
       "test": "No translation admin API",
-      "status": "FAIL",
-      "detail": "GET /translations/ -> 404"
+      "status": "PASS",
+      "detail": "GET /translations/ -> 200"
     },
     {
       "id": "A5/personalization",
       "test": "No rule builder API",
-      "status": "FAIL",
-      "detail": "GET /rules/ -> 404"
+      "status": "PASS",
+      "detail": "GET /rules/ -> 200"
     },
     {
       "id": "A13/analytics",
       "test": "No drop-off/partner-click analytics API",
-      "status": "FAIL",
-      "detail": "GET /dashboard/analytics/ -> 404"
+      "status": "PASS",
+      "detail": "GET /dashboard/analytics/ -> 200"
     },
     {
       "id": "A14/settings",
       "test": "No app settings/feature flags API",
-      "status": "FAIL",
-      "detail": "GET /ops/settings/ -> 404"
+      "status": "PASS",
+      "detail": "GET /ops/settings/ -> 200"
     },
     {
       "id": "A14/audit_filter",

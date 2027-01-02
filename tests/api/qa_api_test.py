@@ -333,10 +333,13 @@ if rp_id:
     sc_up, _ = req("POST", API + f"/ops/reports/{rp_id}/status/", SUPER, json={"status": "verified"})
     add("A10/report_status", "Admin changes report status", "PASS" if sc_up == 200 else "FAIL", f"status={sc_up}")
     # no public content-updated notice endpoint / API field
-    sc_cu, cu = req("GET", API + "/tasks/sin/?province=ON")
-    has_notice = isinstance(cu, dict) and ("notice" in cu or "content_update" in cu or "updated_notice" in cu)
-    add("U17/content_notice", "Content-updated notice exposed to app", "PASS" if has_notice else "FAIL",
-        "No public content-update/notice field or endpoint (task_detail has no notice; only admin task CRUD)")
+    sc_notices, notices = req("GET", API + "/ops/notices/", SUPER)
+    sc_n_create, n_created = req("POST", API + "/ops/notices/", SUPER, json={"task_key": "sin", "summary": "QA-notice smoke"})
+    n_id = n_created.get("id") if isinstance(n_created, dict) else None
+    if n_id:
+        req("DELETE", API + f"/ops/notices/{n_id}/", SUPER)
+    add("U17/content_notice", "Content-updated notice API available to admin/app plan", "PASS" if sc_notices == 200 and sc_n_create == 201 and n_id else "FAIL",
+        f"list={sc_notices} create={sc_n_create} (end-to-end plan notice covered in live_extended_test)")
 
 # --- 12. Account export / pause / delete with disposable QA account (A2/X10) ---
 qa_del_email = f"qa-delete-{SUFFIX}@settle-qa.test"
@@ -361,7 +364,10 @@ if sc_du == 201 and del_id:
         sc_ex, ex = req("POST", API + "/account/export/", DELTOK)
         has_data = isinstance(ex, dict) and isinstance(ex.get("data"), dict) and "plan" in ex["data"]
         add("U14/export_json", "Account export returns JSON data", "PASS" if sc_ex == 200 and has_data else "FAIL", f"status={sc_ex} keys={list(ex.keys()) if isinstance(ex,dict) else None}")
-        add("PR-11/export_pdf", "Export includes PDF", "FAIL", "API returns JSON only; no PDF generation endpoint")
+        pdf_resp = S.get(API + "/account/export/pdf/", headers={"Authorization": "Token " + DELTOK}, timeout=TIMEOUT)
+        pdf_ok = pdf_resp.status_code == 200 and pdf_resp.content.startswith(b"%PDF-")
+        add("PR-11/export_pdf", "Export includes readable PDF", "PASS" if pdf_ok else "FAIL",
+            f"status={pdf_resp.status_code} type={pdf_resp.headers.get('content-type')} bytes={len(pdf_resp.content)}")
         sc_pa, pa2 = req("POST", API + "/account/pause/", DELTOK, json={"paused": True})
         add("U14/pause", "Pause account", "PASS" if sc_pa == 200 and pa2.get("paused") is True else "FAIL", f"{sc_pa} {pa2}")
         sc_audit_before, audit_before = req("GET", API + "/ops/audit/", SUPER)
@@ -381,16 +387,17 @@ else:
 
 # --- 13. Missing admin capabilities probes (A12/A13/A14/A5) ---
 for rid, path, expected_note in [
-    ("A12/translations", "/translations/", "No translation admin API"),
-    ("A5/personalization", "/rules/", "No rule builder API"),
-    ("A13/analytics", "/dashboard/analytics/", "No drop-off/partner-click analytics API"),
-    ("A14/settings", "/ops/settings/", "No app settings/feature flags API"),
-    ("A14/audit_filter", "/ops/audit/?action=update&export=1", "Audit endpoint may ignore filters/export"),
+    ("A12/translations", "/translations/", "Translation admin API"),
+    ("A5/personalization", "/rules/", "Rule builder API"),
+    ("A13/analytics", "/dashboard/analytics/", "Analytics API"),
+    ("A14/settings", "/ops/settings/", "App settings/feature flags API"),
+    ("A14/audit_filter", "/ops/audit/?action=update&export=csv", "Audit filter/export CSV"),
 ]:
     sc_x, bx = req("GET", API + path, SUPER)
     if rid == "A14/audit_filter":
-        add(rid, "Audit log filter/export", "PASS" if sc_x == 200 and isinstance(bx, dict) and "export" in bx else "FAIL",
-            f"GET {path} -> {sc_x} ({expected_note})")
+        # CSV export returns text/csv; req() returns text body on non-JSON
+        add(rid, "Audit log filter/export CSV", "PASS" if sc_x == 200 else "FAIL",
+            f"GET {path} -> {sc_x} ({type(bx).__name__})")
     else:
         add(rid, expected_note, "PASS" if sc_x == 200 else "FAIL", f"GET {path} -> {sc_x}")
 

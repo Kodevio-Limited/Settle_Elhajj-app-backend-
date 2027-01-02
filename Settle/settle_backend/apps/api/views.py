@@ -6,6 +6,9 @@ from django.utils.text import slugify
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Count, Q
+from django.http import HttpResponse
+import csv
+import io
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -1105,15 +1108,41 @@ def official_sources_api(request):
 @api_view(["GET"])
 @permission_classes([IsDashboardAdmin])
 def audit_logs_api(request):
-    logs = AuditLog.objects.order_by("-created_at")[:50]
-    out = [{
+    qs = AuditLog.objects.select_related("admin").order_by("-created_at")
+    action = (request.query_params.get("action") or "").strip()
+    entity_type = (request.query_params.get("entity_type") or "").strip()
+    admin = (request.query_params.get("admin") or "").strip()
+    q = (request.query_params.get("q") or "").strip()
+    if action:
+        qs = qs.filter(action=action)
+    if entity_type:
+        qs = qs.filter(entity_type=entity_type)
+    if admin:
+        qs = qs.filter(admin__email__icontains=admin)
+    if q:
+        qs = qs.filter(Q(entity_type__icontains=q) | Q(action__icontains=q) | Q(admin__email__icontains=q))
+    try:
+        limit = min(max(int(request.query_params.get("limit", 100)), 1), 1000)
+    except ValueError:
+        limit = 100
+    logs = list(qs[:limit])
+    rows = [{
         "id": l.id,
         "admin": l.admin.email if l.admin else "System",
         "entity_type": l.entity_type,
         "action": l.action,
         "created_at": l.created_at.strftime("%Y-%m-%d %H:%M"),
     } for l in logs]
-    return Response(out)
+    if (request.query_params.get("export") or "").lower() in ("csv", "1") or request.query_params.get("format") == "csv":
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["id", "admin", "action", "entity_type", "created_at"])
+        for r in rows:
+            writer.writerow([r["id"], r["admin"], r["action"], r["entity_type"], r["created_at"]])
+        resp = HttpResponse(buf.getvalue(), content_type="text/csv")
+        resp["Content-Disposition"] = 'attachment; filename="settle-audit-log.csv"'
+        return resp
+    return Response(rows)
 
 
 # ---------------- REFERENCE CONFIG ----------------

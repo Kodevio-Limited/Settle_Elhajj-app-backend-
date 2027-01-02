@@ -200,7 +200,26 @@ export const api = {
   getReports: () => fetchApi<any[]>('/ops/reports/'),
   updateReportStatus: (id: string, status: string) => fetchApi<any>(`/ops/reports/${id}/status/`, { method: 'POST', body: JSON.stringify({ status }) }),
   getSources: () => fetchApi<any[]>('/ops/sources/'),
-  getAuditLogs: () => fetchApi<any[]>('/ops/audit/'),
+  getAuditLogs: (params?: { action?: string; entity_type?: string; admin?: string; q?: string }) => {
+    const qp = new URLSearchParams();
+    if (params?.action) qp.set('action', params.action);
+    if (params?.entity_type) qp.set('entity_type', params.entity_type);
+    if (params?.admin) qp.set('admin', params.admin);
+    if (params?.q) qp.set('q', params.q);
+    const qs = qp.toString();
+    return fetchApi<any[]>(`/ops/audit/${qs ? `?${qs}` : ''}`);
+  },
+  exportAuditCsv: async (params?: { action?: string; entity_type?: string; admin?: string; q?: string }) => {
+    const qp = new URLSearchParams({ export: 'csv' });
+    if (params?.action) qp.set('action', params.action);
+    if (params?.entity_type) qp.set('entity_type', params.entity_type);
+    if (params?.admin) qp.set('admin', params.admin);
+    if (params?.q) qp.set('q', params.q);
+    const token = typeof window !== 'undefined' ? window.localStorage.getItem(TOKEN_KEY) : null;
+    const res = await fetch(`/api/backend/ops/audit?${qp.toString()}`, { headers: token ? { Authorization: `Token ${token}` } : {} });
+    if (!res.ok) throw new Error(`Export failed ${res.status}`);
+    return res.blob();
+  },
   getProvinces: () => fetchApi<any[]>('/provinces/'),
   getUserDetail: (id: string) => fetchApi<any>(`/users/${id}/`),
   getAnalytics: () => fetchApi<any>('/dashboard/analytics/'),

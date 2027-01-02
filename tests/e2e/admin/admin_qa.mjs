@@ -61,11 +61,11 @@ try {
 
   if (!afterLoginUrl.includes('/login')) {
     // API stats compare against displayed KPI numbers
-    const statsRes = await page.evaluate(async (api) => {
+    const statsRes = await page.evaluate(async () => {
       const token = localStorage.getItem('settle_admin_token');
-      const r = await fetch(api + '/dashboard/stats/', { headers: { Authorization: 'Token ' + token } });
+      const r = await fetch('/api/backend/dashboard/stats', { headers: { Authorization: 'Token ' + token } });
       return r.ok ? r.json() : null;
-    }, API);
+    });
     const stats = statsRes?.stats || {};
     const homeText = await page.locator('main').innerText();
     const kpiOk = homeText.includes(String(stats.registered_users)) && homeText.includes(String(stats.active_journeys)) &&
@@ -79,7 +79,7 @@ try {
     const pages = [
       ['/users', 'Users'], ['/stages', 'Stages'], ['/tasks', 'Tasks'], ['/locations', 'Locations'],
       ['/guides', 'Guides'], ['/partners', 'Partners'], ['/pathways', 'Pathways'],
-      ['/screens', 'Screens'], ['/reports', 'Reports'], ['/audit', 'Audit'], ['/guide', 'Guide'],
+      ['/screens', 'Screens'], ['/reports', 'Reports'], ['/audit', 'Audit'], ['/guide', 'Guide'], ['/analytics', 'Analytics'], ['/rules', 'Rules'], ['/translations', 'Translations'], ['/settings', 'App Settings'],
     ];
     for (const [route, label] of pages) {
       await page.goto(DASH + route, { waitUntil: 'networkidle' }).catch(() => {});

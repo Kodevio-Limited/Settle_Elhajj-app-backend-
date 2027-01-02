@@ -1,0 +1,107 @@
+{
+  "generated_at": "2027-01-02T05:05:57Z",
+  "results": [
+    {
+      "id": "EXT/task_create",
+      "test": "Create QA task",
+      "status": "PASS",
+      "detail": "201"
+    },
+    {
+      "id": "EXT/translation_overlay",
+      "test": "Translation admin CRUD + public ?lang=fr overlay + English fallback",
+      "status": "PASS",
+      "detail": "create=201 fr_title=QA-Titre Francais fallback=QA-Live-Extended Task bundle=True"
+    },
+    {
+      "id": "EXT/translation_delete",
+      "test": "Delete translation",
+      "status": "PASS",
+      "detail": 200
+    },
+    {
+      "id": "EXT/translation_entities",
+      "test": "Translation content entities endpoint",
+      "status": "PASS",
+      "detail": "200 items=105"
+    },
+    {
+      "id": "EXT/rules_test",
+      "test": "Rules builder condition changes generated plan",
+      "status": "PASS",
+      "detail": "approved_match=True arrived_match=False"
+    },
+    {
+      "id": "EXT/notice_create",
+      "test": "Create content-updated notice",
+      "status": "PASS",
+      "detail": "201"
+    },
+    {
+      "id": "EXT/plan_notice",
+      "test": "Plan includes unseen content-updated notice",
+      "status": "PASS",
+      "detail": "plan=200 notice_present=True"
+    },
+    {
+      "id": "EXT/notice_seen",
+      "test": "Mark notice seen clears it from plan",
+      "status": "PASS",
+      "detail": "mark=200 cleared=True"
+    },
+    {
+      "id": "EXT/pdf_export",
+      "test": "Readable PDF export endpoint",
+      "status": "PASS",
+      "detail": "200 bytes=100"
+    },
+    {
+      "id": "EXT/json_export",
+      "test": "JSON export + formats metadata",
+      "status": "PASS",
+      "detail": "200 formats=['json', 'pdf']"
+    },
+    {
+      "id": "EXT/user_detail",
+      "test": "Admin user detail includes household + plan progress",
+      "status": "PASS",
+      "detail": "200 members=1"
+    },
+    {
+      "id": "EXT/user_cleanup",
+      "test": "Disposable QA account deleted",
+      "status": "PASS",
+      "detail": 200
+    },
+    {
+      "id": "EXT/analytics",
+      "test": "Analytics endpoint real aggregate metrics",
+      "status": "PASS",
+      "detail": "200"
+    },
+    {
+      "id": "EXT/settings_get",
+      "test": "Settings GET",
+      "status": "PASS",
+      "detail": "200"
+    },
+    {
+      "id": "EXT/settings_public",
+      "test": "Public settings endpoint",
+      "status": "PASS",
+      "detail": "200"
+    },
+    {
+      "id": "EXT/source_metadata",
+      "test": "All official sources have URL + last_verified",
+      "status": "PASS",
+      "detail": "count=117 missing_url=0"
+    },
+    {
+      "id": "EXT/offer_click",
+      "test": "Aggregate sponsored offer click counter",
+      "status": "PASS",
+      "detail": "200 {'status': 'ok', 'clicks': 1}"
+    }
+  ]
+}
