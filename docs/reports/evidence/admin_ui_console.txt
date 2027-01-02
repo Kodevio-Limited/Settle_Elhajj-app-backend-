@@ -1,0 +1,20 @@
+[PASS] A1/logged_out_redirect Logged-out visit redirects to /login: /login
+[PASS] A1/logged_out_blocked Logged-out /tasks redirects to /login: /login
+[FAIL] A1/login_hint Login page has no hardcoded default password: Login page displays default credentials hint
+[PASS] A1/ui_login Super admin UI login: /
+[PASS] A15/kpis_ui Dashboard KPI cards show real backend numbers: users=6 active=0 completed=0 published=88
+[PASS] PR-14/fake_kpi_ui No fake fallback KPI numbers in production UI: No known fake fallback values found
+[PASS] A/UI/users Admin page Users loads: url=/users
+[PASS] A/UI/stages Admin page Stages loads: url=/stages
+[PASS] A/UI/tasks Admin page Tasks loads: url=/tasks
+[PASS] A/UI/locations Admin page Locations loads: url=/locations
+[PASS] A/UI/guides Admin page Guides loads: url=/guides
+[PASS] A/UI/partners Admin page Partners loads: url=/partners
+[PASS] A/UI/pathways Admin page Pathways loads: url=/pathways
+[PASS] A/UI/screens Admin page Screens loads: url=/screens
+[PASS] A/UI/reports Admin page Reports loads: url=/reports
+[PASS] A/UI/audit Admin page Audit loads: url=/audit
+[PASS] A/UI/guide Admin page Guide loads: url=/guide
+[PASS] A/UIsearch Header search navigates to tasks results: /tasks?q=SIN
+[FAIL] console_errors No console errors during admin UI pass: Failed to load resource: the server responded with a status of 404 () | Failed to load resource: the server responded with a status of 404 ()
+SUMMARY: { PASS: 17, FAIL: 2 }

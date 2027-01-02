@@ -1,0 +1,8 @@
+[PASS] super admin login with rotated password: 200
+editor login status: 200
+reviewer login status: 200
+[FAIL] editor GET /users/ blocked (expected 403): 200
+[FAIL] reviewer POST /tasks-manage/ blocked (expected 403): 201
+[FAIL] login page exposes default credentials (should be absent): hint_present=True
+[PASS] legacy superusers deactivated: active_other_superusers=0
+QA accounts deactivated again
